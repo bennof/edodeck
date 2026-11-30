@@ -15,7 +15,7 @@ export function registerMount(id: string, def: MountDefinition): void {
   registry.set(id, def);
 }
 
-const mountedSlides = new Set<number>();
+const mountedSlides = new WeakSet<HTMLElement>();
 
 /**
  * Supports multiple [data-mount] elements per slide (querySelectorAll
@@ -25,7 +25,7 @@ const mountedSlides = new Set<number>();
 export function handleMounts(slides: HTMLElement[], activeIndex: number): void {
   slides.forEach((slide, i) => {
     const isActive = i === activeIndex;
-    const wasActive = mountedSlides.has(i);
+    const wasActive = mountedSlides.has(slide);
     if (isActive === wasActive) return;
 
     slide.querySelectorAll<HTMLElement>('[data-mount]').forEach((mountEl) => {
@@ -35,7 +35,7 @@ export function handleMounts(slides: HTMLElement[], activeIndex: number): void {
       else def.unmount(mountEl);
     });
 
-    if (isActive) mountedSlides.add(i);
-    else mountedSlides.delete(i);
+    if (isActive) mountedSlides.add(slide);
+    else mountedSlides.delete(slide);
   });
 }

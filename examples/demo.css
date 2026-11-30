@@ -30,33 +30,11 @@
   pointer-events: none;
 }
 
-/* Theme toggle — demo-only chrome, deliberately outside the library's own
-   DOM, to show the .light/.dark manual-override mechanism from a host
-   page's perspective (see src/styles/theme.css). Colored with edodeck's own
-   theme tokens so the button visibly reflects whichever mode is active. */
-#theme-toggle {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 40;
-  font: inherit;
-  font-size: 13px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--edodeck-border);
-  background: var(--edodeck-background);
-  color: var(--edodeck-foreground);
-  cursor: pointer;
-}
-#theme-toggle:hover {
-  border-color: var(--edodeck-accent);
-}
-
-/* Language switch — demo-only, next to the theme toggle. */
+/* Language switch — demo-only. */
 #lang-switch {
   position: fixed;
   top: 20px;
-  right: 150px;
+  right: 20px;
   z-index: 40;
   font-size: 13px;
   padding: 8px 14px;
@@ -68,4 +46,13 @@
 }
 #lang-switch:hover {
   border-color: var(--edodeck-accent);
+}
+
+/* The JSXGraph plot (see demo.js and the "Interactive plot" slide), sized
+   for the 1920×1080 stage of the demo. */
+.plot {
+  width: 1120px;
+  height: 640px;
+  margin-top: 24px;
+  border-radius: 12px;
 }

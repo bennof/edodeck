@@ -20,10 +20,20 @@
    crosses the active-slide threshold. Because there's no real absolute
    positioning, direction-aware or 3D variants don't have a meaningful
    equivalent here — only fade/scale/offset style entrances. ---- */
+/* The slide itself only fades: it must stay exactly where it is, because
+   scroll snapping and scrollIntoView() aim at its (transformed) box — a
+   moved or scaled slide made scrolling overshoot and then jump back. The
+   rise/zoom moves its content instead (the direct children), with the
+   individual translate/scale properties, so a transform of the content's
+   own (e.g. fragments, see reveal.css) is kept. */
 .slide {
   --edodeck-slide-enter-opacity: 0;
-  --edodeck-slide-enter-transform: translateY(32px) scale(0.96);
-  transition: opacity 420ms ease, transform 420ms ease;
+  --edodeck-slide-enter-translate: 0 32px;
+  --edodeck-slide-enter-scale: 0.96;
+  transition: opacity 420ms ease;
+}
+.slide > * {
+  transition: translate 420ms ease, scale 420ms ease;
 }
 
 /* The hidden "before entering" state is only applied where JavaScript runs
@@ -33,36 +43,50 @@
 @media (scripting: enabled) {
   .slide {
     opacity: var(--edodeck-slide-enter-opacity);
-    transform: var(--edodeck-slide-enter-transform);
+  }
+  .slide > * {
+    translate: var(--edodeck-slide-enter-translate);
+    scale: var(--edodeck-slide-enter-scale);
   }
 }
 
 .slide.slide-active {
   opacity: 1;
-  transform: none;
+}
+.slide.slide-active > * {
+  translate: none;
+  scale: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide {
+  .slide,
+  .slide > * {
     transition: none !important;
   }
 }
 
 /* Named variants — set via data-transition="..." on the <section>. */
 .slide[data-transition='fade'] {
-  --edodeck-slide-enter-transform: none;
+  --edodeck-slide-enter-translate: none;
+  --edodeck-slide-enter-scale: none;
 }
 
 .slide[data-transition='zoom'] {
-  --edodeck-slide-enter-transform: scale(0.85);
+  --edodeck-slide-enter-translate: none;
+  --edodeck-slide-enter-scale: 0.85;
 }
 
 .slide[data-transition='rise'] {
-  --edodeck-slide-enter-transform: translateY(56px);
+  --edodeck-slide-enter-translate: 0 56px;
+  --edodeck-slide-enter-scale: none;
 }
 
-.slide[data-transition='none'] {
+.slide[data-transition='none'],
+.slide[data-transition='none'] > * {
   transition: none !important;
+}
+.slide[data-transition='none'] {
   --edodeck-slide-enter-opacity: 1;
-  --edodeck-slide-enter-transform: none;
+  --edodeck-slide-enter-translate: none;
+  --edodeck-slide-enter-scale: none;
 }

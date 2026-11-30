@@ -10,14 +10,18 @@ import {
   setupFragments,
 } from './fragments';
 import { handleMounts } from './mounts';
+import { createCountdown } from './countdown';
 import { createAutoAdvance } from './autoAdvance';
 import { handleYoutubeAutoplay } from '../features/youtube';
 import type { AnnotationLayer } from '../features/annotate';
+import type { SlideKeys } from './slideKeys';
 import type { NotesPanel } from './notes';
 
 export interface DeckElements {
   deck: HTMLElement;
   slides: HTMLElement[];
+  /** keys under which drawings and inserted slides are saved */
+  keys: SlideKeys;
   progressBar: HTMLElement;
   timerRing: SVGSVGElement;
   timerFill: SVGCircleElement;
@@ -30,6 +34,9 @@ export interface DeckHooks {
 }
 
 export interface Deck {
+  addSlide(): void;
+  /** Delete the current slide if it was inserted during the presentation; false otherwise. */
+  removeSlide(): boolean;
   advance(): void;
   retreat(): void;
   goTo(index: number, fragmentIndex?: number): void;
@@ -51,11 +58,12 @@ export function createDeck(
   annotation: AnnotationLayer,
   hooks: DeckHooks = {}
 ): Deck {
-  const { deck, slides, progressBar, timerRing, timerFill } = els;
+  const { deck, slides, keys, progressBar, timerRing, timerFill } = els;
   let current = 0;
 
   slides.forEach(setupFragments);
 
+  const countdown = createCountdown(slides, () => goTo(current + 1));
   const autoAdvance = createAutoAdvance(timerRing, timerFill, () => advance());
 
   // Set by goTo() when a fragmentIndex is requested for a slide other than
@@ -80,6 +88,7 @@ export function createDeck(
     if (fragmentIndex !== undefined) {
       pendingFragmentTarget = { slideIndex: index, fragmentIndex };
     }
+    countdown.stop();
     slides[index]!.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -110,7 +119,7 @@ export function createDeck(
   deck.addEventListener('scrollend', onScrollEnd);
 
   function setActive(index: number): void {
-    if (index !== current) annotation.saveCurrent(current);
+    if (index !== current) annotation.saveCurrent(keys.key(slides[current]!));
     current = index;
     const slide = slides[index]!;
 
@@ -123,9 +132,10 @@ export function createDeck(
     const pending = pendingFragmentTarget;
     pendingFragmentTarget = null;
     if (pending && pending.slideIndex === index) revealFragmentsUpTo(slide, pending.fragmentIndex);
-    autoAdvance.start(slide);
+    if (countdown.activate(slide)) autoAdvance.stop();
+    else autoAdvance.start(slide);
     annotation.clear();
-    annotation.restore(index);
+    annotation.restore(keys.key(slide));
     hooks.onSlideChange?.(index, slide);
   }
 
@@ -144,16 +154,49 @@ export function createDeck(
 
   setActive(0);
 
+  function addSlide(): void {
+    const index = current + 1;
+    annotation.saveCurrent(keys.key(slides[current]!));
+    const slide = keys.createInserted(deck.ownerDocument);
+    slides[current]!.after(slide);
+    slides.splice(index, 0, slide);
+    annotation.setInsertedSlides(keys.inserted(slides));
+    setupFragments(slide);
+    io.observe(slide);
+    setActive(index);
+    slide.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+
+  function removeSlide(): boolean {
+    const slide = slides[current]!;
+    if (!slide.dataset.edodeckInserted || slides.length < 2) return false;
+    const index = current;
+    annotation.forget(keys.key(slide));
+    io.unobserve(slide);
+    slide.remove();
+    slides.splice(index, 1);
+    annotation.setInsertedSlides(keys.inserted(slides));
+    // back to the slide before; set first, so the deleted slide's drawing is not saved onto it
+    current = Math.max(0, index - 1);
+    setActive(current);
+    slides[current]!.scrollIntoView({ behavior: 'instant', block: 'start' });
+    return true;
+  }
+
   return {
+    addSlide,
+    removeSlide,
     advance,
     retreat,
     goTo,
     getCurrent: () => current,
     getCurrentFragmentIndex: () => getFragmentIndex(slides[current]!),
     destroy: () => {
+      handleMounts(slides, -1);
       io.disconnect();
       deck.removeEventListener('scrollend', onScrollEnd);
       autoAdvance.stop();
+      countdown.destroy();
     },
   };
 }

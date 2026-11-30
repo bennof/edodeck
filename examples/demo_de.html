@@ -18,11 +18,19 @@
 
   Alles innerhalb von #deck ist reines Beispiel-Markup, kein Teil der
   Library. Auch demo.js ist Demo-Code: der Mount "Dynamisches Element"
-  (demo-orbit), der synthetisierte Klick-Sound und der Theme-Toggle (oben
-  rechts), der das Theme von außen per .light/.dark-Klasse auf <html>
-  erzwingt — die Library hat keinen eigenen Toggle. Einige Folien tragen
+  (demo-orbit), der synthetisierte Klick-Sound, der JSXGraph-Plot und das
+  Stundenende (20 Minuten nach dem Öffnen der Seite, Timer scharf) für die
+  beiden zeitgesteuerten Folien am Schluss. Einige Folien tragen
   data-transition="fade|zoom|rise|none", um die Übergänge auszuprobieren
   (Standard: sanftes Hochkommen mit leichtem Zoom).
+
+  Jede Folie hat eine id, damit Zeichnungen bei ihr bleiben; data-storage-key
+  auf #deck trennt den gespeicherten Stand dieser Demo von anderen
+  Präsentationen. KaTeX und JSXGraph sind die Kopien, die edodeck in dist/
+  mitliefert (katex/, jsxgraph/), von der Seite ausdrücklich eingebunden. Das
+  Menü (unten rechts) enthält, was live gebraucht wird: Zeichnen, Folien
+  einfügen und löschen, unter dem Zahnrad Notizen, Stundenende und
+  Arbeitszeit, Hell/Dunkel, Drucken, Kamera und Zurücksetzen.
 
   Ton: data-music auf einer Folie blendet per Crossfade zu diesem Track,
   sobald sie aktiv wird; data-sound auf einem Fragment spielt beim Aufdecken
@@ -39,9 +47,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>edodeck — Demo</title>
-<!-- KaTeX ist nicht Teil von edodeck: die Seite bringt es mit (eine vendored Kopie in vendor/katex). edodeck nutzt das Global window.katex für [data-tex]; ohne bleiben Formeln leer. -->
-<link rel="stylesheet" href="vendor/katex/katex.min.css">
-<script src="vendor/katex/katex.min.js"></script>
+<!-- KaTeX und JSXGraph sind nicht im edodeck-Bundle: die Seite bindet sie ausdrücklich ein, hier die in dist/ mitgelieferten Kopien. edodeck nutzt das Global window.katex für [data-tex]; ohne bleiben Formeln leer. JSXGraph nutzt demo.js für den Plot. -->
+<link rel="stylesheet" href="../dist/katex/katex.min.css">
+<link rel="stylesheet" href="../dist/jsxgraph/jsxgraph.css">
+<script src="../dist/katex/katex.min.js"></script>
+<script src="../dist/jsxgraph/jsxgraphcore.js"></script>
 <link rel="stylesheet" href="../dist/edodeck.css">
 <link rel="stylesheet" href="./demo.css">
 </head>
@@ -49,21 +59,25 @@
 
 <div id="viewport">
   <div id="stage" class="res-1080p">
-    <div id="deck">
+    <div id="deck" data-storage-key="edodeck-demo-de">
 
-      <section class="slide" data-music="beach-groovin"
+      <section id="intro" class="slide" data-music="beach-groovin"
                 data-notes="Begrüßung, Ziel der Präsentation in einem Satz nennen. data-music startet hier einen Musiktrack, der zur Hintergrundbild-Folie hin- und wieder zurück-crossfaded.">
         <h1>edodeck, v0</h1>
         <p>HTML als Basis, edodeck lädt nach und macht Slides daraus. Die Auflösung wird aus der Stage ausgelesen.</p>
       </section>
 
-      <section class="slide" data-bg="accent" data-duration="4000" data-transition="zoom"
+      <section id="countdown" class="slide" data-countdown="5"
+                data-notes="data-countdown zeigt einen großen Countdown in Sekunden und geht dann von selbst weiter. Er startet bei jedem Betreten neu; Weiter verlässt ihn vorher.">
+        <h1>Gleich geht’s los</h1>
+      </section>
+      <section id="auto-advance" class="slide" data-bg="accent" data-duration="4000" data-transition="zoom"
                 data-notes="Diese Folie hat einen 4-Sekunden-Auto-Advance-Timer. Kurz stehen lassen, dann läuft es automatisch weiter. Übergang: zoom.">
         <h1>Auto-Advance</h1>
         <p>Diese Folie hat <code>data-duration="4000"</code> und springt nach 4 s automatisch weiter. Der Timer-Ring ist unten links.</p>
       </section>
 
-      <section class="slide" data-bg="warn" data-transition="rise"
+      <section id="dynamic" class="slide" data-bg="warn" data-transition="rise"
                 data-notes="Hier auf das Mount/Unmount-Prinzip eingehen: Das Element wird erst aktiv geladen und beim Verlassen sauber entladen. Touch-freundlich per Pointer Events. Übergang: rise.">
         <h1>Dynamisches Element</h1>
         <p>Läuft selbstständig (Canvas + rAF), Tippen ändert die Farbe. Aufräumen beim Verlassen der Folie.</p>
@@ -73,13 +87,19 @@
         </div>
       </section>
 
-      <section class="slide" data-transition="fade" data-notes="KaTeX-Beispiel — die Formel wird beim Laden der Seite einmalig gerendert. Übergang: fade.">
+      <section id="math" class="slide" data-transition="fade" data-notes="KaTeX-Beispiel — die Formel wird beim Laden der Seite einmalig gerendert. Übergang: fade.">
         <h1>Mathematik</h1>
         <p>Formeln über KaTeX, eingebettet als <code>data-tex</code>-Attribut.</p>
         <div class="math-block" data-tex="x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}"></div>
       </section>
 
-      <section class="slide" data-notes="Punkte einzeln per Weiter aufdecken, erst danach zur nächsten Folie springen. data-sound auf jedem Punkt spielt beim Aufdecken einen (synthetisierten) Klick.">
+      <section id="plot" class="slide" data-transition="fade"
+                data-notes="Ein JSXGraph-Board (demo.js): die Regler a, d und e ziehen, Parabel und Scheitelpunkt S folgen. JSXGraph liegt edodeck in dist/jsxgraph/ bei und wird von der Seite eingebunden.">
+        <h1>Interaktiver Plot</h1>
+        <p>JSXGraph, mitgeliefert in <code>dist/jsxgraph/</code> — die Regler ziehen.</p>
+        <div id="demo-plot" class="jxgbox plot"></div>
+      </section>
+      <section id="sequence" class="slide" data-notes="Punkte einzeln per Weiter aufdecken, erst danach zur nächsten Folie springen. data-sound auf jedem Punkt spielt beim Aufdecken einen (synthetisierten) Klick.">
         <h1>Schrittweise Liste</h1>
         <p>Jeder Punkt erscheint einzeln bei „Weiter“ — erst wenn alle sichtbar sind, springt Weiter zur nächsten Folie.</p>
         <ul data-reveal="sequence">
@@ -89,7 +109,7 @@
         </ul>
       </section>
 
-      <section class="slide" data-transition="none"
+      <section id="order" class="slide" data-transition="none"
                 data-notes="data-order steuert die Aufdeck-Reihenfolge unabhängig von der Position im Markup (siehe core/fragments.ts). Punkte ohne data-order behalten ihre DOM-Position als Standard; hier haben aber alle drei ein explizites data-order.">
         <h1>Aufdeck-Reihenfolge (data-order)</h1>
         <p>Reihenfolge im Markup: 3 → 1 → 2. Reihenfolge beim Aufdecken: <code>data-order</code> 0 → 1 → 2.</p>
@@ -100,7 +120,7 @@
         </ul>
       </section>
 
-      <section class="slide" data-transition="none"
+      <section id="variants" class="slide" data-transition="none"
                 data-notes="Verschiedene Fragment-Varianten aus src/styles/reveal.css — jeder Punkt trägt nur eine zusätzliche Klasse, setupFragments() erkennt jedes Kind automatisch, keine JavaScript-Änderung pro Variante nötig.">
         <h1>Fragment-Varianten</h1>
         <p>Jeder Punkt nutzt eine andere Klasse aus <code>reveal.css</code> — der Inhalt selbst braucht kein JavaScript.</p>
@@ -116,7 +136,7 @@
         </ul>
       </section>
 
-      <section class="slide" data-transition="none"
+      <section id="current" class="slide" data-transition="none"
                 data-notes="fade-in-then-semi-out nutzt die .current-Markierung aus core/fragments.ts — immer der zuletzt aufgedeckte Punkt ist voll sichtbar, ältere dimmen auf 0,35 ab.">
         <h1>Aktueller Punkt</h1>
         <p>Ältere Punkte dimmen ab, sobald ein neuer aufgedeckt wird — nur der aktuelle bleibt voll sichtbar.</p>
@@ -128,25 +148,43 @@
         </ul>
       </section>
 
-      <section class="slide bg-cover bg-dim" style="--bg-src:url('background.svg')" data-music="sunset-serenade"
+      <section id="background" class="slide bg-cover bg-dim" style="--bg-src:url('background.svg')" data-music="sunset-serenade"
                 data-notes="Hintergrundbild per --bg-src, hier mit bg-cover und Dim-Overlay für Textkontrast. data-music wechselt hier per Crossfade auf den zweiten Musiktrack.">
         <h1>Hintergrundbild</h1>
         <p><code>class="bg-cover bg-dim"</code> + <code>style="--bg-src:url('...')"</code>. Alternativ <code>bg-contain</code> oder <code>bg-stretch</code>.</p>
       </section>
 
-      <section class="slide" data-notes="Vorschaubild antippen — das Video lädt erst dann und geht in echtes Vollbild. Beim Verlassen des Vollbilds wird zurückgesetzt.">
+      <section id="video-click" class="slide" data-notes="Vorschaubild antippen — das Video lädt erst dann und geht in echtes Vollbild. Beim Verlassen des Vollbilds wird zurückgesetzt.">
         <h1>Video, Tap-to-Play</h1>
         <p>Zeigt das YouTube-Vorschaubild, lädt das Video erst beim Antippen und wechselt dabei in echtes Vollbild.</p>
         <div class="yt-embed" data-yt="aqz-KE-bpKQ" data-yt-mode="click"></div>
       </section>
 
-      <section class="slide" data-notes="Dieses Video startet automatisch (stumm, wegen der Browser-Autoplay-Policy), sobald die Folie aktiv wird — und stoppt beim Verlassen.">
+      <section id="video-auto" class="slide" data-notes="Dieses Video startet automatisch (stumm, wegen der Browser-Autoplay-Policy), sobald die Folie aktiv wird — und stoppt beim Verlassen.">
         <h1>Video, Auto-Play</h1>
         <p>Startet automatisch beim Öffnen der Folie, stoppt beim Verlassen. Browser erlauben Autoplay nur stumm — Ton müsste per Tap aktiviert werden.</p>
         <div class="yt-embed" data-yt="aqz-KE-bpKQ" data-yt-mode="auto"></div>
       </section>
 
-      <section class="slide" data-notes="Abschluss — offene Punkte nennen: Presenter-View, weitere Slide-Typen.">
+      <section id="live" class="slide"
+                data-notes="Das Menü unten rechts öffnen und live ausprobieren: auf dieser Folie zeichnen, dahinter eine leere Folie einfügen und wieder löschen (zweimal tippen), dann das Zahnrad: Notizen, die Uhr mit Stundenende und Arbeitszeit, Hell/Dunkel, Drucken, Kamera, Zurücksetzen.">
+        <h1>Live im Unterricht</h1>
+        <p>All das steckt im Menü unten rechts — nichts davon im Markup:</p>
+        <ul data-reveal="sequence">
+          <li><strong>Stift:</strong> auf jeder Folie zeichnen, pro Folie gespeichert</li>
+          <li><strong>+ / −:</strong> leere Folie einfügen, wieder löschen (zweimal tippen)</li>
+          <li><strong>Zahnrad:</strong> Notizen, Stundenende und Arbeitszeit, Hell/Dunkel, Drucken</li>
+          <li><strong>Kamera:</strong> Dokumentenkamera in einer Ecke — wischen oder Vollbild</li>
+          <li><strong>Zurücksetzen:</strong> zurück zur Seite, wie sie vom Server kommt</li>
+        </ul>
+      </section>
+      <section id="summary" class="slide" data-remaining-time="10min"
+                data-notes="Die letzten beiden Folien sind nach der Uhr getaktet (data-remaining-time), nicht danach, wann man sie erreicht. Die Demo setzt das Stundenende auf 20 Minuten nach dem Öffnen der Seite; ändern unter Zahnrad → Uhr.">
+        <h1>Unterrichtsphasen</h1>
+        <p>Ab hier zählt unten links ein Timer bis zum Ende der Phase herunter — grün, dann rot, dann die Überziehung.</p>
+        <p>Vor diesen Folien wird der Fortschrittsbalken orange, wenn ihre Zeit knapp wird.</p>
+      </section>
+      <section id="end" class="slide" data-remaining-time="5min" data-notes="Abschluss — offene Punkte nennen: Presenter-View, weitere Slide-Typen.">
         <h1>Ende der Preview</h1>
         <p>Pfeiltasten / Scrollen / Wischen zur Navigation. <kbd>N</kbd> zeigt die Sprechernotizen.</p>
       </section>
@@ -158,7 +196,6 @@
 </div>
 
 <a id="lang-switch" href="demo.html" hreflang="en" lang="en">English</a>
-<button id="theme-toggle" type="button" aria-label="Theme wechseln">Theme: auto</button>
 
 <script src="../dist/edodeck.global.js"></script>
 <script src="./demo.js"></script>

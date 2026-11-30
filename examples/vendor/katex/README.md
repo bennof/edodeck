@@ -1,8 +1,9 @@
 # Vendored KaTeX
 
-KaTeX v0.18.4 (https://katex.org), copied from the official release so the
-demo pages work without a network connection or an npm install. edodeck
-itself does not include KaTeX — the page provides it.
+KaTeX v0.18.4 (https://katex.org), copied from the official release so pages
+work without a network connection or an npm install. edodeck itself does not
+include KaTeX — the page includes it. The build copies this folder (without
+this README) to `dist/katex/`, which the demo pages use.
 
 Files here:
 

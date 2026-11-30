@@ -35,6 +35,30 @@ const ICONS = {
     ['path', { d: 'M12 20h9' }],
     ['path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' }],
   ],
+  addSlide: [
+    ['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2' }],
+    ['path', { d: 'M12 7v10M7 12h10' }],
+  ],
+  removeSlide: [
+    ['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2' }],
+    ['path', { d: 'M8 12h8' }],
+  ],
+  settings: [
+    ['path', { d: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z' }],
+    ['circle', { cx: '12', cy: '12', r: '3' }],
+  ],
+  camera: [
+    ['path', { d: 'm16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11' }],
+    ['rect', { x: '2', y: '6', width: '14', height: '12', rx: '2' }],
+  ],
+  reset: [
+    ['path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8' }],
+    ['path', { d: 'M3 3v5h5' }],
+  ],
+  endTime: [
+    ['circle', { cx: '12', cy: '12', r: '9' }],
+    ['polyline', { points: '12 7 12 12 15 14' }],
+  ],
   print: [
     ['polyline', { points: '6 9 6 2 18 2 18 9' }],
     ['path', { d: 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2' }],
@@ -82,6 +106,10 @@ export interface ChromeElements {
   timerRing: SVGSVGElement;
   timerFill: SVGCircleElement;
   notesDebug: HTMLElement;
+  phaseTimer: HTMLElement;
+  endTimePanel: HTMLElement;
+  workTimer: HTMLElement;
+  camera: HTMLElement;
 }
 
 export interface Chrome {
@@ -90,7 +118,7 @@ export interface Chrome {
   created: Element[];
 }
 
-const SWATCH_COLORS = ['#ff5c5c', '#ffd23f', '#6fa8ff', '#ffffff'];
+const SWATCH_COLORS = ['#ff5c5c', '#ffd23f', '#6fa8ff', '#ffffff', '#000000'];
 
 /** Finds each chrome element inside the viewport, generating the ones the
  * markup doesn't provide. Children of #stage (canvas, toolbar, FAB menu) are
@@ -132,9 +160,71 @@ export function ensureChrome(viewport: HTMLElement, stage: HTMLElement): Chrome 
         button('fab-btn', t.next, ICONS.next, { 'data-action': 'next' }),
         button('fab-btn', t.prev, ICONS.prev, { 'data-action': 'prev' }),
         button('fab-btn', t.fullscreen, ICONS.fullscreen, { 'data-action': 'fullscreen' }),
-        button('fab-btn', t.notes, ICONS.notes, { 'data-action': 'notes' }),
         button('fab-btn', t.annotate, ICONS.annotate, { 'data-action': 'annotate' }),
-        button('fab-btn', t.print, ICONS.print, { 'data-action': 'print' }),
+        button('fab-btn', t.addSlide, ICONS.addSlide, { 'data-action': 'addSlide', title: t.addSlide }),
+        button('fab-btn', t.removeSlide, ICONS.removeSlide, {
+          'data-action': 'removeSlide', title: t.removeSlide, 'data-label': t.removeSlide, 'data-confirm-label': t.removeSlideConfirm,
+        }),
+        // settings: a column that opens upwards above the gear
+        el('div', { id: 'fab-settings' }, [
+          button('fab-btn', t.settings, ICONS.settings, { id: 'fab-settings-toggle', title: t.settings, 'aria-expanded': 'false' }),
+          el('div', { id: 'fab-settings-items' }, [
+            button('fab-btn', t.notes, ICONS.notes, { 'data-action': 'notes', title: t.notes }),
+            button('fab-btn', t.endTime, ICONS.endTime, { 'data-action': 'endTime', title: t.endTime }),
+            button('fab-btn', t.theme, ICONS.toggle, { 'data-action': 'theme', title: t.theme }),
+            button('fab-btn', t.print, ICONS.print, { 'data-action': 'print', title: t.print }),
+            button('fab-btn', t.camera, ICONS.camera, { 'data-action': 'camera', title: t.camera }),
+            button('fab-btn', t.reset, ICONS.reset, {
+              'data-action': 'reset', title: t.reset, 'data-label': t.reset, 'data-confirm-label': t.resetConfirm,
+            }),
+          ]),
+        ]),
+      ]),
+    ])
+  );
+  const fabMenu = viewport.querySelector<HTMLElement>('#fab-menu')!;
+  // ▲ above and ▼ below the hour and the minutes, sized for fingers and pens
+  const arrow = (step: string, label: string, text: string): HTMLButtonElement =>
+    el('button', { type: 'button', class: 'end-time-step', 'data-step': step, 'aria-label': label }, [document.createTextNode(text)]);
+  const text = (cls: string, value: string): HTMLSpanElement => el('span', { class: cls }, [document.createTextNode(value)]);
+  const workArrow = (step: string, label: string, value: string): HTMLButtonElement =>
+    el('button', { type: 'button', class: 'end-time-step', 'data-work-step': step, 'aria-label': label }, [document.createTextNode(value)]);
+  const endTimePanel = ensure(fabMenu, '#end-time-panel', () =>
+    el('div', { id: 'end-time-panel', role: 'group', 'aria-label': t.endTime }, [
+      // end of the lesson (features/endTime.ts)
+      el('div', { class: 'end-time-row' }, [
+        el('div', { class: 'end-time-side' }, [
+          text('end-time-label', t.endTime),
+          el('button', { type: 'button', class: 'end-time-arm', role: 'switch', 'aria-checked': 'false', 'data-arm': '' }, [
+            el('span', { class: 'end-time-knob' }),
+            document.createTextNode(t.armTimer),
+          ]),
+        ]),
+        el('div', { class: 'end-time-clock' }, [
+          arrow('h+', t.hourLater, '▲'), el('span'), arrow('m+', t.minutesLater, '▲'),
+          el('output', { 'data-part': 'h' }), text('end-time-colon', ':'), el('output', { 'data-part': 'm' }),
+          arrow('h-', t.hourEarlier, '▼'), el('span'), arrow('m-', t.minutesEarlier, '▼'),
+        ]),
+      ]),
+      // work time countdown (features/workTimer.ts)
+      el('div', { class: 'end-time-row work-time-row' }, [
+        el('div', { class: 'end-time-side' }, [
+          text('end-time-label', t.workTime),
+          el('div', { class: 'work-time-presets' },
+            [3, 5, 10, 15].map((m) =>
+              el('button', { type: 'button', class: 'work-time-preset', 'data-work': String(m), 'aria-label': `${m} ${t.minutesStart}` }, [document.createTextNode(String(m))])
+            )
+          ),
+          el('div', { class: 'work-time-actions' }, [
+            el('button', { type: 'button', class: 'work-time-action', 'data-work-action': 'toggle', 'aria-label': t.workStartPause }, [document.createTextNode('▶')]),
+            el('button', { type: 'button', class: 'work-time-action', 'data-work-action': 'stop', 'aria-label': t.workStop }, [document.createTextNode('■')]),
+          ]),
+        ]),
+        el('div', { class: 'end-time-clock' }, [
+          workArrow('m+', t.minuteMore, '▲'), el('span'), workArrow('s+', t.secondsMore, '▲'),
+          el('output', { 'data-work-part': 'm' }), text('end-time-colon', ':'), el('output', { 'data-work-part': 's' }),
+          workArrow('m-', t.minuteLess, '▼'), el('span'), workArrow('s-', t.secondsLess, '▼'),
+        ]),
       ]),
     ])
   );
@@ -155,6 +245,27 @@ export function ensureChrome(viewport: HTMLElement, stage: HTMLElement): Chrome 
   if (!timerFill) throw new Error('edodeck: #timer-ring needs a .fill circle');
 
   const notesDebug = ensure(viewport, '#notes-debug', () => el('div', { id: 'notes-debug' }));
+  const phaseTimer = ensure(viewport, '#phase-timer', () =>
+    el('div', { id: 'phase-timer', role: 'timer', 'aria-label': t.phaseTimer, title: t.phaseTimer })
+  );
+  const workTimer = ensure(viewport, '#work-timer', () =>
+    el('div', { id: 'work-timer', role: 'timer', 'aria-label': t.workTime, title: t.workTime })
+  );
 
-  return { elements: { annotateCanvas, progressBar, timerRing, timerFill, notesDebug }, created };
+  // the camera picture (features/camera.ts) with its own buttons
+  const cameraButton = (action: string, label: string, text: string): HTMLButtonElement =>
+    el('button', { type: 'button', class: 'camera-btn', 'data-camera': action, 'aria-label': label, title: label }, [document.createTextNode(text)]);
+  const camera = ensure(viewport, '#camera-pip', () =>
+    el('div', { id: 'camera-pip', 'aria-label': t.camera, 'data-error': t.cameraError, 'data-error-insecure': t.cameraInsecure }, [
+      el('video', { autoplay: '', muted: '', playsinline: '' }),
+      el('div', { class: 'camera-message', role: 'status' }),
+      el('div', { class: 'camera-controls' }, [
+        cameraButton('switch', t.cameraSwitch, '⇄'),
+        cameraButton('full', t.cameraFull, '⛶'),
+        cameraButton('close', t.cameraClose, '✕'),
+      ]),
+    ])
+  );
+
+  return { elements: { annotateCanvas, progressBar, timerRing, timerFill, notesDebug, phaseTimer, endTimePanel, workTimer, camera }, created };
 }

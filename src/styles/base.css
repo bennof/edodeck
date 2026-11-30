@@ -39,6 +39,8 @@ body:has(#viewport:not(.inline)) {
   inset: 0;
   overflow: hidden;
   background: var(--edodeck-backdrop);
+  /* Resolve text color where the deck's theme is selected, not on the host body. */
+  color: var(--edodeck-foreground);
 }
 
 /* Inline mode: embeds the deck as a normal in-flow element (e.g. one
@@ -217,3 +219,7 @@ kbd {
   padding: 1px 6px;
   font-size: 0.85em;
 }
+
+/* Countdown content stays inside its slide and follows the deck theme. */
+.edodeck-countdown { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.edodeck-countdown output { font-size: 160px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; }

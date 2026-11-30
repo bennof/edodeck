@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Benjamin Benno Falkner
 // SPDX-License-Identifier: MIT
 
+import type { InsertedSlide } from '../core/slideKeys';
+
 const STORAGE_KEY = 'slidedeck_annotations_v1';
 const PEN_WIDTH = 5;
 const ERASER_WIDTH = 34;
@@ -15,8 +17,8 @@ interface Point {
  * Freehand drawing layer over the current slide. Drawing runs on Pointer
  * Events (touch-friendly). Smoothing: lazy-brush stabilization (the drawn
  * point "lags" behind the pointer until LAZY_RADIUS is exceeded) +
- * quadratic-midpoint smoothing against jagged lines. Persisted per slide via
- * localStorage — may not work in sandboxed previews (e.g. chat previews);
+ * quadratic-midpoint smoothing against jagged lines. Persisted per slide key
+ * (core/slideKeys.ts) via localStorage, together with the inserted slides — may not work in sandboxed previews (e.g. chat previews);
  * try/catch there only prevents a hard crash.
  */
 export class AnnotationLayer {
@@ -27,9 +29,11 @@ export class AnnotationLayer {
   private erasing = false;
   private brush: Point | null = null;
   private lastMid: Point | null = null;
-  private store: Record<number, string> = {};
+  private store: Record<string, string> = {};
+  private inserted: InsertedSlide[] = [];
+  private restoreVersion = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly stage: HTMLElement) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly stage: HTMLElement, private readonly storageKey = STORAGE_KEY) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('AnnotationLayer: 2d context unavailable');
     this.ctx = ctx;
@@ -65,24 +69,40 @@ export class AnnotationLayer {
   }
 
   clear(): void {
+    this.restoreVersion++;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  saveCurrent(index: number): void {
-    this.store[index] = this.canvas.toDataURL('image/png');
+  saveCurrent(key: string): void {
+    this.store[key] = this.canvas.toDataURL('image/png');
     this.persistStore();
   }
 
-  getDataUrl(index: number): string | undefined {
-    return this.store[index];
+  /** Delete the saved drawing of a slide (e.g. a deleted inserted slide). */
+  forget(key: string): void {
+    delete this.store[key];
+    this.persistStore();
   }
 
-  restore(index: number): void {
-    const dataUrl = this.store[index];
+  getDataUrl(key: string): string | undefined {
+    return this.store[key];
+  }
+
+  restore(key: string): void {
+    const dataUrl = this.store[key];
     if (!dataUrl) return;
     const img = new Image();
-    img.onload = () => this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
+    const version = ++this.restoreVersion;
+    img.onload = () => { if (version === this.restoreVersion) this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height); };
     img.src = dataUrl;
+  }
+
+  getInsertedSlides(): InsertedSlide[] { return this.inserted.map((s) => ({ ...s })); }
+
+  /** Save the slides inserted during the presentation (SlideKeys.inserted). */
+  setInsertedSlides(inserted: InsertedSlide[]): void {
+    this.inserted = inserted.map((s) => ({ ...s }));
+    this.persistStore();
   }
 
   private point(e: PointerEvent): Point {
@@ -144,16 +164,29 @@ export class AnnotationLayer {
 
   private loadStore(): void {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      this.store = raw ? JSON.parse(raw) : {};
+      const raw = localStorage.getItem(this.storageKey);
+      const saved = raw ? JSON.parse(raw) : {};
+      // Older saves are a plain map slide index → PNG: index n is the key "#n"
+      // of a prepared slide without id (core/slideKeys.ts).
+      const annotations: Record<string, string> = saved.annotations ?? saved;
+      this.store = {};
+      for (const [key, value] of Object.entries(annotations)) {
+        if (typeof value === 'string') this.store[/^\d+$/.test(key) ? `#${key}` : key] = value;
+      }
+      this.inserted = Array.isArray(saved.inserted)
+        ? saved.inserted.filter((s: unknown): s is InsertedSlide =>
+            typeof (s as InsertedSlide)?.id === 'string' &&
+            ((s as InsertedSlide).after === null || typeof (s as InsertedSlide).after === 'string'))
+        : [];
     } catch {
       this.store = {};
+      this.inserted = [];
     }
   }
 
   private persistStore(): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.store));
+      localStorage.setItem(this.storageKey, JSON.stringify({ annotations: this.store, inserted: this.inserted }));
     } catch {
       // Storage blocked/full — the running session stays usable without persistence
     }

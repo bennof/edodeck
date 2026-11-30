@@ -11,7 +11,7 @@ An embeddable presentation library. Write your slides as plain HTML sections, in
 - **Dynamic elements** through a small mount/unmount registry, math through the page's KaTeX, YouTube embeds.
 - **Themeable** with CSS custom properties, light/dark included. English and German texts.
 
-Demos: [`examples/demo.html`](examples/demo.html) (English) and [`examples/demo_de.html`](examples/demo_de.html) (Deutsch). They load the files in `dist/`, so run `npm run build` first (or `npm run dev`, see [Development](#development)). A copy of KaTeX for the demos is in [`examples/vendor/katex`](examples/vendor/katex).
+Demos: [`examples/demo.html`](examples/demo.html) (English) and [`examples/demo_de.html`](examples/demo_de.html) (Deutsch). They load the files in `dist/` — including the KaTeX and JSXGraph copies shipped there — so run `npm run build` first (or `npm run dev`, see [Development](#development)). Between them, the demos show every feature: reveals, transitions, formulas, a plot, videos, sound, a countdown, the menu's live tools and the timed lesson phases at the end. The KaTeX and JSXGraph copies come from [`examples/vendor/`](examples/vendor).
 
 ## Quick start
 
@@ -74,7 +74,7 @@ An inline deck is a normal in-flow element, as wide as its container, with the h
 | Element | What it is |
 | --- | --- |
 | `#annotate-canvas`, `#annotate-toolbar` | The drawing layer and its toolbar (four colors, eraser, clear) |
-| `#fab-menu` | The corner menu: previous, next, fullscreen, notes, drawing, print |
+| `#fab-menu` | The corner menu: next, previous, fullscreen, drawing, add and delete slide; under the gear (a column opening upwards) notes, end of lesson, theme, print, camera and reset |
 | `#progress` | Progress bar showing how far into the deck the current slide is |
 | `#timer-ring` | Countdown ring for slides with `data-duration` |
 | `#notes-debug` | The speaker-notes panel |
@@ -91,6 +91,8 @@ Attributes and classes on `.slide`:
 | --- | --- |
 | `data-notes="…"` | Speaker notes, shown in the panel (<kbd>N</kbd> or the menu). |
 | `data-duration="4000"` | Auto-advance to the next slide after this many milliseconds, with a countdown ring. |
+| `data-remaining-time="10min"` | Starts a lesson phase this long before the end time on `#deck` (see [Lesson phases](#lesson-phases)). |
+| `data-countdown="10"` | Shows a large countdown in seconds on the slide and then goes to the next slide. It starts again each time the slide is entered; *Next* leaves it early. |
 | `data-transition="fade\|zoom\|rise\|none"` | How the slide settles in. Default: a gentle rise with a slight zoom. Respects `prefers-reduced-motion`. |
 | `data-bg="accent\|warn"` | A tinted gradient background. |
 | `bg-cover` / `bg-contain` / `bg-stretch` | Size of a background image given as `style="--bg-src:url('image.jpg')"`. |
@@ -117,7 +119,25 @@ Mark a container with `data-reveal="sequence"`: its direct children are revealed
 <div data-tex="x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}"></div>
 ```
 
-KaTeX is **not** part of edodeck: the page provides it — `katex.min.css` and `katex.min.js` (which defines `window.katex`) loaded before `init()`. Without it, the elements stay empty. To use another engine, pass a renderer: `EdoDeck.init({ renderMath: (el, tex) => … })`.
+KaTeX is **not** part of edodeck's bundle: the page includes it explicitly — `katex.min.css` and `katex.min.js` (which defines `window.katex`) loaded before `init()`. Without it, the elements stay empty. A copy comes along, unchanged, in `dist/katex/` (with its fonts and license), so a page can use it from there:
+
+```html
+<link rel="stylesheet" href="dist/katex/katex.min.css">
+<script src="dist/katex/katex.min.js"></script>
+```
+
+It is copied from `examples/vendor/katex` on every build; edodeck never loads it by itself. To use another engine, pass a renderer: `EdoDeck.init({ renderMath: (el, tex) => … })`.
+
+### Plots
+
+The same way, a copy of [JSXGraph](https://jsxgraph.org) (interactive function plots and geometry) comes along in `dist/jsxgraph/`, copied from `examples/vendor/jsxgraph` on every build. edodeck does not use it itself; a page with plots includes it and creates its boards:
+
+```html
+<link rel="stylesheet" href="dist/jsxgraph/jsxgraph.css">
+<script src="dist/jsxgraph/jsxgraphcore.js"></script>
+<div id="plot" class="jxgbox" style="width:760px;height:440px"></div>
+<script>JXG.JSXGraph.initBoard('plot', { boundingbox: [-1, 10, 10, -1], axis: true });</script>
+```
 
 ### Dynamic elements
 
@@ -192,9 +212,48 @@ EdoDeck.init({
 
 Assets are loaded once at start; `data-music` on the very first slide waits for that, while calls you make yourself through `deck.audio` before loading has finished are dropped with a console warning. A slide without `data-music` leaves the current track playing. Browsers keep audio suspended until the first click, tap or key press; the deck unlocks it then. `data-sound` plays on a reveal through *Next*, not on a deep-link `goTo`.
 
+## Lesson phases
+
+The last parts of a lesson can be timed by the clock instead of by the slides. Put the end of the lesson on `#deck` and the start of each phase, counted back from that end, on its first slide:
+
+```html
+<div id="deck" data-end-time="09:45" data-timer="armed">
+  …
+  <section class="slide" data-remaining-time="10min">…Summary…</section>
+  <section class="slide" data-remaining-time="5min">…Stand-up…</section>
+```
+
+A phase lasts until the next one starts or the lesson ends; here *Summary* runs from 9:35 to 9:40 and *Stand-up* from 9:40 to 9:45. It also covers the slides after it without a time of their own, such as slides inserted during the lesson. The timer only runs while it is armed: with `data-timer="armed"` on `#deck`, or with the switch in the menu (below). While one of its slides is shown, a timer at the bottom left counts down to the end of the phase. It follows the clock, not the moment you reach the slide: if you get there early, it shows more time. It stays green while the planned time or more is left, turns red as it runs out, and counts the overrun past zero (`+1:05`). Before the timed slides, the progress bar at the bottom shows whether they will still get their time: it is blue, turns towards orange during the last 5 minutes before the first phase starts, and red once that moment has passed while you are still on the slides before it. The timer at the bottom left then shows by how much (`+2:13`). On the timed slides themselves, the bar is blue again and the phase timer takes over.
+
+Durations: `10min`, `90s`, `1h`, `1h30min` or a plain number of minutes.
+
+The clock button in the menu's settings (the gear) opens, left of the menu, the end of the lesson with large arrows above and below the hour and the minutes, made for touch and pen: the hour moves by one, the minutes by five onto the 5-minute grid (9:43 → 9:45). The switch next to them, *Timer on* (*Timer scharf*), arms the timer; switched on without an end time, it starts from the current time, rounded up to five minutes. Each tap applies at once and replaces `data-end-time` and `data-timer`. Both are saved in `localStorage` (under the presentation's storage key with `:end-time` appended, see [Drawing and notes](#drawing-and-notes)) and kept for the rest of the day, so a reload keeps them. The next day, the markup applies again.
+
+### Work time countdown
+
+Below the end of the lesson, the same panel has a countdown for work times during the lesson: the quick choices 3 · 5 · 10 · 15 start that many minutes at once; ▲/▼ change minutes (±1) and seconds (±15), also while it runs; ▶/❚❚ starts and pauses, ■ stops it. While it is on, it shows large at the top centre, green turning red as the time runs out, then counting the overrun (`+0:45`) until it is stopped; paused, it is dimmed. It does not need the lesson timer to be armed. It is saved under the presentation's storage key with `:work-timer` appended, so a reload keeps it.
+
 ## Drawing and notes
 
-The menu's pen button switches drawing on: freehand lines over the current slide with mouse, touch or pen, with four colors, an eraser and *clear all*. Drawings are saved per slide index in `localStorage` (key `slidedeck_annotations_v1`), so they survive a reload — and two decks on the same site share that key.
+The menu's pen button switches drawing on: freehand lines over the current slide with mouse, touch or pen, with five colors, an eraser and *clear all*. Drawings are saved per slide in `localStorage`, so they survive a reload. The storage key comes from `data-storage-key` on `#deck`; without it, the page's path is used (`edodeck:/talks/intro.html`). Pages on the same site share one storage, so give each presentation its own key — especially two decks on the same page, which would otherwise share it. `EdoDeck.init({ annotationStorageKey: 'my-talk' })` takes precedence over both.
+
+```html
+<div id="deck" data-storage-key="10a-linear-functions-03">
+```
+
+A drawing belongs to its slide's `id`. A slide without an `id` is identified by its position among the slides in the markup, so its drawing moves to another slide when you add, remove or reorder slides. Give slides an `id` when the presentation may still change:
+
+```html
+<section class="slide" id="model">…</section>
+```
+
+## Camera
+
+*Camera* (*Kamera*) under the gear shows a camera picture over the slides, e.g. from a document camera. It sits in a corner and can be dragged or swiped into any of the four corners; double-tap or ⛶ fills the presentation with it, ⇄ switches to the next camera, ✕ closes it. The chosen camera and corner are saved (under the storage key with `:camera` appended). Browsers allow cameras only on `https://` and `localhost`.
+
+## Reset
+
+*Reset to the original* (*Auf Ausgangszustand zurücksetzen*) under the gear deletes everything this presentation saved on the device — drawings, inserted slides, end of lesson and timer switch, work time, camera — and reloads the page as it comes from the server. Like deleting a slide, it needs a second tap within 3 seconds.
 
 ## Print
 
@@ -251,10 +310,45 @@ Sources are in [`src/`](src/): `index.ts` is `init()`, `core/` holds the deck st
 
 ## License
 
-Copyright © 2026 Benjamin Benno Falkner. Released under the [MIT License](LICENSE); every source file carries an `SPDX-License-Identifier: MIT` header, and the built files in `dist/` a copyright banner. edodeck bundles no third-party code (the QR codes for the print view come from a small encoder of its own, see below). The KaTeX copy in `examples/vendor/katex` is MIT-licensed by its authors; its license is included there.
+Copyright © 2026 Benjamin Benno Falkner. Released under the [MIT License](LICENSE); third-party software that comes with edodeck or builds it is listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md); every source file carries an `SPDX-License-Identifier: MIT` header, and the built files in `dist/` a copyright banner. edodeck bundles no third-party code (the QR codes for the print view come from a small encoder of its own, see below). The KaTeX copy in `examples/vendor/katex` (shipped as `dist/katex/`) is MIT-licensed by its authors; its license is included in both. The JSXGraph copy in `examples/vendor/jsxgraph` (shipped as `dist/jsxgraph/`) is dual-licensed by its authors (MIT or LGPL-3.0-or-later) and used under MIT; both license files are included.
 
 **Audio:** the two music tracks in `examples/audio/` (`beach-groovin.mp3`, `sunset-serenade.mp3`) were generated with [Suno](https://suno.com). There is **no commercial license** for them, and all rights to them lie with Suno. They are **not** covered by this project's MIT license; they are included only so the demo can play sound. They are not part of the built library or the release zip (`dist/`) — don't reuse them elsewhere.
 
 ## AI assistance
 
 This project was developed with the help of AI. Parts of the code, tests and documentation were written with Claude (Anthropic) via Claude Code and with Codex (OpenAI), under the direction of the author, who is responsible for the result.
+
+## Development checks and packaging
+
+Use Node.js 20 or later. Run `npm ci` in this repository before development.
+`npm test` runs regression tests against source modules, bundled in memory by
+esbuild; no prior build is required. Run `npm run typecheck` for the full TypeScript
+check. `npm run dev` and `npm run watch` also run the TypeScript checker in watch
+mode. `npm run build` cleans old output and generates declarations before bundles.
+
+`npm pack` runs type checking, tests, and the build automatically. The package
+exports its ES module and declarations at the package root, CSS at `./style.css`,
+and existing distribution paths at `./dist/*` for compatibility. The global IIFE
+bundle remains available for plain HTML script tags. CI checks Node.js 20/22/24.
+
+## Adding and deleting slides
+
+The existing presentation menu includes **Add blank slide** (**Leere Folie
+hinzufügen**). It inserts a blank slide immediately after the current slide,
+opens it and enables the existing drawing toolbar. Hosts can also call
+`deck.addSlide()` on the result of `EdoDeck.init()`; the API leaves the selected
+drawing mode unchanged.
+
+Inserted slides are saved together with the drawings in localStorage, each with
+the slide it follows. They come back there after a reload, even when the prepared
+slides have changed, as long as that slide keeps its `id` (see
+[Drawing and notes](#drawing-and-notes)); if it is gone, the inserted slide goes
+to the end. Saves of older versions, by slide index, are still read. Navigation
+and printing include the new slides.
+
+Next to it, **Delete inserted slide** (**Eingefügte Folie löschen**) deletes the
+current slide together with its drawing — only slides inserted during the
+presentation; on the prepared slides of the HTML it is greyed out. The first tap
+turns it red (*Tap again to delete*), a second one within 3 seconds deletes, and
+the previous slide is shown. `deck.removeSlide()` does the same without asking
+and returns `false` on a prepared slide.

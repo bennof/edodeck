@@ -118,6 +118,38 @@ function audioBufferToWavBlob(buffer) {
   return new Blob([view.buffer], { type: 'audio/wav' });
 }
 
+// Lesson phases: the last two slides carry data-remaining-time. A real lesson
+// writes its end into the markup (<div id="deck" data-end-time="09:45">); the
+// demo ends 20 minutes after the page was opened, on the next 5-minute mark,
+// with the timer armed. A time set in the menu (gear → clock) replaces it for
+// the rest of the day.
+(function () {
+  const deck = document.getElementById('deck');
+  const now = new Date();
+  const minutes = Math.ceil((now.getHours() * 60 + now.getMinutes() + 20) / 5) * 5 % (24 * 60);
+  deck.dataset.endTime = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  deck.dataset.timer = 'armed';
+})();
+
+// A JSXGraph plot (the copy shipped in dist/jsxgraph/, included by the page):
+// the vertex form f(x) = a·(x − d)² + e with sliders. Numbers follow the
+// page's language (decimal comma in German).
+function createPlot() {
+  if (!window.JXG || !document.getElementById('demo-plot')) return;
+  const comma = document.documentElement.lang.startsWith('de');
+  const num = (v) => (comma ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
+  const signed = (v) => (v < 0 ? ` − ${num(-v)}` : ` + ${num(v)}`);
+  const board = JXG.JSXGraph.initBoard('demo-plot', {
+    boundingbox: [-7, 9, 7, -7], axis: true, showCopyright: false, showNavigation: false,
+  });
+  const a = board.create('slider', [[-6.5, 8], [-2.5, 8], [-2, 1, 2]], { name: 'a', snapWidth: 0.1 });
+  const d = board.create('slider', [[-6.5, 7], [-2.5, 7], [-4, 0, 4]], { name: 'd', snapWidth: 0.5 });
+  const e = board.create('slider', [[-6.5, 6], [-2.5, 6], [-5, -2, 5]], { name: 'e', snapWidth: 0.5 });
+  board.create('functiongraph', [(x) => a.Value() * (x - d.Value()) ** 2 + e.Value()], { strokeWidth: 4 });
+  board.create('point', [() => d.Value(), () => e.Value()], { name: 'S', fixed: true, size: 5, color: '#e4572e' });
+  board.create('text', [1.5, 7.5, () => `f(x) = ${num(a.Value())}·(x${signed(-d.Value())})²${signed(e.Value())}`], { fontSize: 28 });
+}
+
 (async function () {
   const click = await renderClick();
 
@@ -130,26 +162,5 @@ function audioBufferToWavBlob(buffer) {
   // Exposed on window for exploring in the devtools, e.g.
   // window.deck.goTo(6, 2) jumps straight to slide 6, fragment 2.
   window.deck = EdoDeck.init({ sound: { assets } });
-})();
-
-// Theme toggle: cycles auto -> light -> dark -> auto by forcing the theme
-// from outside the library with a .light/.dark class on <html> (see
-// src/styles/theme.css). The library has no opinion on where, or whether,
-// such a control exists.
-(function () {
-  const modes = ['auto', 'light', 'dark'];
-  let i = 0;
-  const btn = document.getElementById('theme-toggle');
-
-  function apply() {
-    document.documentElement.classList.remove('light', 'dark');
-    const mode = modes[i];
-    if (mode !== 'auto') document.documentElement.classList.add(mode);
-    btn.textContent = 'Theme: ' + mode;
-  }
-
-  btn.addEventListener('click', () => {
-    i = (i + 1) % modes.length;
-    apply();
-  });
+  createPlot();
 })();

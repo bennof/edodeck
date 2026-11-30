@@ -7,14 +7,20 @@ import type { Deck } from './core/deck';
 import { registerMount } from './core/mounts';
 import { createNotesPanel } from './core/notes';
 import { setupPrintLayers } from './core/print';
+import { SlideKeys } from './core/slideKeys';
+import { createPhaseTimer } from './core/phaseTimer';
 import { AnnotationLayer } from './features/annotate';
 import { setupAnnotateToolbar } from './features/annotateToolbar';
 import { setupFabMenu } from './features/fabMenu';
+import { setupThemeToggle } from './features/theme';
+import { setupEndTime } from './features/endTime';
+import { setupWorkTimer } from './features/workTimer';
 import { ensureChrome } from './features/chrome';
 import { setupYoutubeEmbeds } from './features/youtube';
 import { setupYoutubePrintQr } from './features/youtubeQr';
 import { renderMath } from './features/katex';
 import type { MathRenderer } from './features/katex';
+import { setupCamera } from './features/camera';
 import { setupSound } from './features/sound';
 import type { SoundOptions } from './features/sound';
 import type { MountDefinition } from './types';
@@ -25,6 +31,11 @@ export { registerMount };
 export * from './audio';
 
 export interface InitOptions {
+  /**
+   * Where this presentation saves its drawings, inserted slides and end time
+   * in localStorage. Default: `data-storage-key` on #deck, else the page's path.
+   */
+  annotationStorageKey?: string;
   /** Root under which #stage/#deck/... are looked up. Defaults to document. */
   root?: ParentNode;
   /** Enables data-music/data-sound playback via src/features/sound.ts. Omit to skip audio entirely (no AudioContext is created unless this is set). */
@@ -34,6 +45,10 @@ export interface InitOptions {
 }
 
 export interface EdoDeck {
+  /** Insert and open a blank slide after the current slide. */
+  addSlide(): void;
+  /** Delete the current slide if it was inserted during the presentation; false otherwise. */
+  removeSlide(): boolean;
   advance(): void;
   retreat(): void;
   goTo(index: number, fragmentIndex?: number): void;
@@ -63,17 +78,23 @@ export function init(options: InitOptions = {}): EdoDeck {
   const viewport = required<HTMLElement>(root, '#viewport');
   const stage = required<HTMLElement>(root, '#stage');
   const deckEl = required<HTMLElement>(root, '#deck');
-  const slides = [...deckEl.querySelectorAll<HTMLElement>('.slide')];
   // Canvas, toolbar, FAB menu, progress, timer ring and notes panel are
   // generated here — they're UI, not content, so they don't belong in the
   // slide markup (unless the markup provides one itself, which is then used).
   const chrome = ensureChrome(viewport, stage);
-  const { progressBar, timerRing, timerFill, notesDebug, annotateCanvas } = chrome.elements;
+  const { progressBar, timerRing, timerFill, notesDebug, annotateCanvas, phaseTimer: phaseTimerEl, endTimePanel, workTimer: workTimerEl, camera: cameraEl } = chrome.elements;
 
   const stopStageScale = watchStageScale(stage);
 
-  const annotation = new AnnotationLayer(annotateCanvas, stage);
+  // Everything about this lesson – storage key, end time, timer – is on #deck;
+  // #stage is only the scaled canvas.
+  const storageKey = options.annotationStorageKey ?? (deckEl.dataset.storageKey?.trim() || `edodeck:${location.pathname}`);
+  const annotation = new AnnotationLayer(annotateCanvas, stage, storageKey);
   annotation.resize(getBaseSize(stage));
+  const slides = [...deckEl.querySelectorAll<HTMLElement>('.slide')];
+  const keys = new SlideKeys(slides);
+  keys.restore(deckEl, slides, annotation.getInsertedSlides());
+  const saveDrawing = (): void => annotation.saveCurrent(keys.key(slides[deck.getCurrent()]!));
   setupAnnotateToolbar(root, annotation);
 
   const notes = createNotesPanel(notesDebug);
@@ -81,17 +102,55 @@ export function init(options: InitOptions = {}): EdoDeck {
   setupYoutubePrintQr(root);
 
   const sound = options.sound ? setupSound(options.sound) : null;
+  const phaseTimer = createPhaseTimer(phaseTimerEl, deckEl, slides, progressBar);
+  const removeSlideButton = setupConfirmButton(required<HTMLButtonElement>(viewport, '#fab-items [data-action="removeSlide"]'));
 
   const deck = createDeck(
-    { deck: deckEl, slides, progressBar, timerRing, timerFill },
+    { deck: deckEl, slides, keys, progressBar, timerRing, timerFill },
     notes,
     annotation,
-    sound
-      ? { onSlideChange: sound.onSlideChange, onFragmentReveal: sound.onFragmentReveal }
-      : {}
+    {
+      onSlideChange: (index, slide) => {
+        phaseTimer.show(slide);
+        removeSlideButton.show(slide);
+        sound?.onSlideChange(index, slide);
+      },
+      onFragmentReveal: sound?.onFragmentReveal,
+    }
   );
 
+  const theme = setupThemeToggle(viewport);
+  const endTime = setupEndTime(deckEl, endTimePanel, `${storageKey}:end-time`, () => phaseTimer.refresh());
+  phaseTimer.refresh();
+  const workTimer = setupWorkTimer(endTimePanel, workTimerEl, `${storageKey}:work-timer`);
+  const camera = setupCamera(cameraEl, viewport, `${storageKey}:camera`, (on) => fabMenu.setActionActive('camera', on));
+  const resetButton = setupConfirmButton(required<HTMLButtonElement>(viewport, '#fab-items [data-action="reset"]'));
   const fabMenu = setupFabMenu(root, {
+    theme: theme.cycle,
+    endTime: () => fabMenu.setActionActive('endTime', endTime.toggle()),
+    addSlide: () => {
+      deck.addSlide();
+      annotation.setActive(true);
+      fabMenu.setActionActive('annotate', true);
+    },
+    camera: () => fabMenu.setActionActive('camera', camera.toggle()),
+    reset: () => {
+      if (!resetButton.confirm()) return;
+      // everything this presentation saved on this device (drawings, inserted
+      // slides, end of lesson, work time, camera), then the page as it comes from the server
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (key === storageKey || key.startsWith(`${storageKey}:`)) localStorage.removeItem(key);
+        }
+      } catch {
+        // storage blocked: nothing was saved either
+      }
+      location.reload();
+    },
+    removeSlide: () => {
+      if (removeSlideButton.confirm()) deck.removeSlide();
+    },
     prev: () => deck.retreat(),
     next: () => deck.advance(),
     fullscreen: () => {
@@ -116,12 +175,14 @@ export function init(options: InitOptions = {}): EdoDeck {
     print: () => window.print(),
   });
 
+  endTime.onClose(() => fabMenu.setActionActive('endTime', false));
+
   const stopPrintLayers = setupPrintLayers(slides, {
-    saveCurrent: () => annotation.saveCurrent(deck.getCurrent()),
-    getDataUrl: (i) => annotation.getDataUrl(i),
+    saveCurrent: saveDrawing,
+    getDataUrl: (i) => annotation.getDataUrl(keys.key(slides[i]!)),
   });
 
-  const onBeforeUnload = (): void => annotation.saveCurrent(deck.getCurrent());
+  const onBeforeUnload = saveDrawing;
   window.addEventListener('beforeunload', onBeforeUnload);
 
   // A deck embedded in a page (.inline) must not steal the page's arrow/space
@@ -131,7 +192,7 @@ export function init(options: InitOptions = {}): EdoDeck {
   const onKeydown = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [contenteditable]')) return;
+    if (target?.closest('input, textarea, select, button, [contenteditable]')) return;
     if (inline && document.fullscreenElement !== viewport && !viewport.matches(':hover, :focus-within')) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
       e.preventDefault();
@@ -150,6 +211,8 @@ export function init(options: InitOptions = {}): EdoDeck {
   renderMath(root, options.renderMath);
 
   return {
+    addSlide: deck.addSlide,
+    removeSlide: deck.removeSlide,
     advance: deck.advance,
     retreat: deck.retreat,
     goTo: deck.goTo,
@@ -157,13 +220,54 @@ export function init(options: InitOptions = {}): EdoDeck {
     getCurrent: deck.getCurrent,
     audio: sound?.audio ?? null,
     destroy: () => {
+      saveDrawing();
+      theme.destroy();
+      endTime.destroy();
+      workTimer.destroy();
       stopStageScale();
       stopYoutube();
       stopPrintLayers();
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('keydown', onKeydown);
       deck.destroy();
+      phaseTimer.destroy();
+      removeSlideButton.destroy();
+      resetButton.destroy();
+      camera.destroy();
+      deckEl.querySelectorAll('[data-edodeck-inserted]').forEach(slide => slide.remove());
       chrome.created.forEach((node) => node.remove());
     },
+  };
+}
+
+/**
+ * A menu button that needs a second tap (delete slide, reset): the first tap
+ * arms it (red, "tap again"), a second one within 3 s confirms. The delete
+ * button is only usable on slides inserted during the presentation (prepared
+ * slides are changed in the HTML).
+ */
+function setupConfirmButton(button: HTMLButtonElement) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const arm = (on: boolean): void => {
+    clearTimeout(timer);
+    button.classList.toggle('confirm', on);
+    const label = (on ? button.dataset.confirmLabel : button.dataset.label) ?? '';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    if (on) timer = setTimeout(() => arm(false), 3000);
+  };
+  return {
+    /** the current slide changed */
+    show(slide: HTMLElement): void {
+      arm(false);
+      button.disabled = !slide.dataset.edodeckInserted;
+    },
+    /** a tap: true when it confirms an armed button */
+    confirm(): boolean {
+      const armed = button.classList.contains('confirm');
+      arm(!armed);
+      return armed;
+    },
+    destroy(): void { arm(false); },
   };
 }

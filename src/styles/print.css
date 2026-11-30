@@ -62,6 +62,12 @@
     transition: none !important;
   }
 
+  .slide > * {
+    translate: none !important;
+    scale: none !important;
+    transition: none !important;
+  }
+
   /* Force all fragments visible in print — regardless of live progress */
   .reveal-item {
     opacity: 1 !important;
@@ -71,6 +77,9 @@
   #fab-menu,
   #progress,
   #timer-ring,
+  #phase-timer,
+  #work-timer,
+  #camera-pip,
   #notes-debug,
   #annotate-toolbar,
   #annotate-canvas,

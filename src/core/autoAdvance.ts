@@ -36,8 +36,8 @@ export function createAutoAdvance(
 
   function start(slide: HTMLElement): void {
     stop();
-    const dur = parseInt(slide.dataset.duration ?? '0', 10);
-    if (!dur) return;
+    const dur = Number(slide.dataset.duration ?? '0');
+    if (!Number.isFinite(dur) || dur <= 0 || dur > 2_147_483_647) return;
 
     const startTime = performance.now();
     timerRing.classList.add('active');

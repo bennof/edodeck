@@ -8,6 +8,12 @@ export interface FabMenuActions {
   notes(): void;
   annotate(): void;
   print(): void;
+  addSlide(): void;
+  removeSlide(): void;
+  camera(): void;
+  reset(): void;
+  theme(): void;
+  endTime(): void;
 }
 
 export interface FabMenu {
@@ -26,7 +32,18 @@ export function setupFabMenu(root: ParentNode, actions: FabMenuActions): FabMenu
   const toggle = root.querySelector<HTMLElement>('#fab-toggle');
   if (!menu || !toggle) throw new Error('setupFabMenu: #fab-menu / #fab-toggle not found');
 
-  toggle.addEventListener('click', () => menu.classList.toggle('open'));
+  // the settings column (notes, end of lesson, theme, print) above the gear
+  const settings = menu.querySelector<HTMLElement>('#fab-settings');
+  const settingsToggle = menu.querySelector<HTMLElement>('#fab-settings-toggle');
+  const setSettingsOpen = (open: boolean): void => {
+    settings?.classList.toggle('open', open);
+    settingsToggle?.setAttribute('aria-expanded', String(open));
+  };
+  settingsToggle?.addEventListener('click', () => setSettingsOpen(!settings?.classList.contains('open')));
+
+  toggle.addEventListener('click', () => {
+    if (!menu.classList.toggle('open')) setSettingsOpen(false);
+  });
 
   menu.querySelectorAll<HTMLElement>('#fab-items .fab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -46,6 +63,24 @@ export function setupFabMenu(root: ParentNode, actions: FabMenuActions): FabMenu
         case 'annotate':
           actions.annotate();
           break;
+        case 'addSlide':
+          actions.addSlide();
+          break;
+        case 'removeSlide':
+          actions.removeSlide();
+          break;
+        case 'camera':
+          actions.camera();
+          break;
+        case 'reset':
+          actions.reset();
+          break;
+        case 'endTime':
+          actions.endTime();
+          break;
+        case 'theme':
+          actions.theme();
+          break;
         case 'print':
           actions.print();
           break;
@@ -54,7 +89,10 @@ export function setupFabMenu(root: ParentNode, actions: FabMenuActions): FabMenu
   });
 
   return {
-    close: () => menu.classList.remove('open'),
+    close: () => {
+      menu.classList.remove('open');
+      setSettingsOpen(false);
+    },
     isOpen: () => menu.classList.contains('open'),
     setActionActive: (action, on) => {
       menu.querySelector<HTMLElement>(`#fab-items [data-action="${action}"]`)?.classList.toggle('active', on);
