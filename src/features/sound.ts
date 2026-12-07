@@ -18,9 +18,9 @@ export interface SoundController {
 }
 
 /**
- * Thin bridge between the standalone src/audio/ library and edodeck's deck
- * lifecycle (DeckHooks). Deliberately lives outside src/audio/ so that mini-
- * lib stays deck-agnostic and independently reusable — this file is the only
+ * Thin bridge between the edoaudio library (vendor/edoaudio) and edodeck's deck
+ * lifecycle (DeckHooks). Deliberately lives in edodeck, not in edoaudio, so that
+ * library stays deck-agnostic and independently reusable — this file is the only
  * part that knows about slides, fragments, and data attributes.
  */
 export function setupSound(options: SoundOptions = {}): SoundController {

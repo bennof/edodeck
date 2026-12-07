@@ -194,7 +194,7 @@ Combinations with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>/<kbd>Alt</kbd> and typing in fo
 
 ## Sound
 
-Sound is opt-in: without `sound`, no `AudioContext` is created.
+Sound is opt-in: without `sound`, no `AudioContext` is created. It is built on [edoaudio](https://github.com/bennof/edoaudio), which is bundled into edodeck and can also be used on its own.
 
 ```js
 EdoDeck.init({
@@ -304,7 +304,7 @@ npm run typecheck
 npm test           # the QR encoder against a reference implementation
 ```
 
-Sources are in [`src/`](src/): `index.ts` is `init()`, `core/` holds the deck state, fragments, mounts, notes, auto-advance, print and stage scaling, `features/` the drawing layer, menu, generated chrome, video and sound bridge, `audio/` a standalone audio mini-library, and `styles/` all CSS.
+Sources are in [`src/`](src/): `index.ts` is `init()`, `core/` holds the deck state, fragments, mounts, notes, auto-advance, print and stage scaling, `features/` the drawing layer, menu, generated chrome, video and sound bridge, and `styles/` all CSS. The audio library is [edoaudio](https://github.com/bennof/edoaudio), a git submodule in `vendor/edoaudio` that is bundled in (`src/audio.ts` re-exports it): clone with `--recursive` or run `git submodule update --init` before building. Type declarations are emitted to `dist/types/`.
 
 `features/qr.ts` is a small QR Code encoder of its own (byte mode, error correction level M, versions 1–10, so URLs of up to 213 bytes) for the print view. `npm test` checks it against the `qrcode-generator` reference encoder (copied to `vendor/qrcode-generator/`, tests only, not shipped) for every text length from 1 to 213 bytes.
 
