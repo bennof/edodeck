@@ -1,3 +1,6 @@
 [submodule "vendor/edoaudio"]
 	path = vendor/edoaudio
 	url = https://github.com/bennof/edoaudio
+[submodule "vendor/edodraw"]
+	path = vendor/edodraw
+	url = https://github.com/bennof/edodraw

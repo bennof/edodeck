@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './load.mjs';
-const { AnnotationLayer } = await load('src/features/annotate.ts');
+const { loadInserted, saveInserted, migrateLegacy, drawingsKey } = await load('src/core/savedState.ts');
 const { SlideKeys } = await load('src/core/slideKeys.ts');
 
 /** Just enough DOM for SlideKeys: slides as children of a deck element. */
@@ -20,10 +20,11 @@ const keysOf = (keys, slides) => slides.map((s) => keys.key(s));
 
 function withStorage(saved, fn) {
   const original = globalThis.localStorage;
-  globalThis.localStorage = { getItem: (key) => saved.get(key), setItem: (key, value) => saved.set(key, value) };
+  globalThis.localStorage = {
+    getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: (key) => saved.delete(key),
+  };
   try { fn(); } finally { globalThis.localStorage = original; }
 }
-const canvas = { getContext: () => ({}), addEventListener() {} };
 
 test('prepared slides are keyed by id, or by their position when they have none', () => {
   const deck = fakeDeck(['start', '', 'end']);
@@ -51,35 +52,43 @@ test('inserted slides are saved after their predecessor and restored there', () 
   assert.deepEqual(keysOf(nextKeys, next.children), keysOf(nextKeys, nextSlides));
 });
 
-test('drawings and inserted slides survive a reload; old index saves become #n keys', () => {
-  const saved = new Map([['test', JSON.stringify({ 0: 'first', 2: 'third' })]]);
-  withStorage(saved, () => {
-    const layer = new AnnotationLayer(canvas, {}, 'test');
-    assert.equal(layer.getDataUrl('#0'), 'first');
-    assert.equal(layer.getDataUrl('#2'), 'third');
-    layer.setInsertedSlides([{ id: 'x', after: '#0' }]);
-    const restored = new AnnotationLayer(canvas, {}, 'test');
-    assert.deepEqual(restored.getInsertedSlides(), [{ id: 'x', after: '#0' }]);
-    assert.equal(restored.getDataUrl('#2'), 'third');
-    assert.deepEqual(new AnnotationLayer(canvas, {}, 'other').getInsertedSlides(), []);
+test('inserted slides survive a reload', () => {
+  withStorage(new Map(), () => {
+    saveInserted('test', [{ id: 'x', after: '#0' }]);
+    assert.deepEqual(loadInserted('test'), [{ id: 'x', after: '#0' }]);
+    assert.deepEqual(loadInserted('other'), []);
   });
 });
 
 test('broken inserted entries are ignored', () => {
-  const saved = new Map([['test', JSON.stringify({ annotations: {}, inserted: [3, { id: 'ok', after: null }, { after: 'a' }] })]]);
+  const saved = new Map([['test:slides', JSON.stringify([3, { id: 'ok', after: null }, { after: 'a' }])], ['bad:slides', '{']]);
   withStorage(saved, () => {
-    assert.deepEqual(new AnnotationLayer(canvas, {}, 'test').getInsertedSlides(), [{ id: 'ok', after: null }]);
+    assert.deepEqual(loadInserted('test'), [{ id: 'ok', after: null }]);
+    assert.deepEqual(loadInserted('bad'), []);
   });
 });
 
-test('a pending image restore cannot paint over a newly selected blank slide', () => {
-  const originalStorage = globalThis.localStorage, originalImage = globalThis.Image;
-  let pending, drawn = 0;
-  globalThis.localStorage = { getItem: () => JSON.stringify({ 0: 'image' }) };
-  globalThis.Image = class { constructor() { pending = this; } };
-  try {
-    const layer = new AnnotationLayer({ getContext: () => ({ clearRect() {}, drawImage() { drawn++; } }), addEventListener() {} }, {});
-    layer.restore('#0'); layer.clear(); pending.onload();
-    assert.equal(drawn, 0);
-  } finally { globalThis.localStorage = originalStorage; globalThis.Image = originalImage; }
+test('an old combined save moves to :drawings and :slides', () => {
+  const saved = new Map([['test', JSON.stringify({ annotations: { start: 'png' }, inserted: [{ id: 'x', after: 'start' }, 5] })]]);
+  withStorage(saved, () => {
+    migrateLegacy('test');
+    assert.equal(saved.has('test'), false);
+    assert.deepEqual(JSON.parse(saved.get(drawingsKey('test'))), { pages: { start: 'png' } });
+    assert.deepEqual(loadInserted('test'), [{ id: 'x', after: 'start' }]);
+  });
+});
+
+test('the oldest save (slide index → PNG) moves to #n keys; newer data wins', () => {
+  const saved = new Map([['test', JSON.stringify({ 0: 'first', 2: 'third' })]]);
+  withStorage(saved, () => {
+    migrateLegacy('test');
+    assert.deepEqual(JSON.parse(saved.get('test:drawings')), { pages: { '#0': 'first', '#2': 'third' } });
+    assert.deepEqual(loadInserted('test'), []);
+  });
+  const newer = new Map([['test', JSON.stringify({ 0: 'old' })], ['test:drawings', '{"pages":{"#0":"new"}}']]);
+  withStorage(newer, () => {
+    migrateLegacy('test');
+    assert.equal(newer.get('test:drawings'), '{"pages":{"#0":"new"}}');
+    assert.equal(newer.has('test'), false);
+  });
 });

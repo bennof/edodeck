@@ -73,7 +73,7 @@ An inline deck is a normal in-flow element, as wide as its container, with the h
 
 | Element | What it is |
 | --- | --- |
-| `#annotate-canvas`, `#annotate-toolbar` | The drawing layer and its toolbar (four colors, eraser, clear) |
+| `.edodraw-canvas`, `.edodraw-toolbar` (in `#stage`) | The drawing layer and its toolbar (five colors, eraser, clear), from [edodraw](https://github.com/bennof/edodraw) |
 | `#fab-menu` | The corner menu: next, previous, fullscreen, drawing, add and delete slide; under the gear (a column opening upwards) notes, end of lesson, theme, print, camera and reset |
 | `#progress` | Progress bar showing how far into the deck the current slide is |
 | `#timer-ring` | Countdown ring for slides with `data-duration` |
@@ -235,7 +235,9 @@ Below the end of the lesson, the same panel has a countdown for work times durin
 
 ## Drawing and notes
 
-The menu's pen button switches drawing on: freehand lines over the current slide with mouse, touch or pen, with five colors, an eraser and *clear all*. Drawings are saved per slide in `localStorage`, so they survive a reload. The storage key comes from `data-storage-key` on `#deck`; without it, the page's path is used (`edodeck:/talks/intro.html`). Pages on the same site share one storage, so give each presentation its own key — especially two decks on the same page, which would otherwise share it. `EdoDeck.init({ annotationStorageKey: 'my-talk' })` takes precedence over both.
+The menu's pen button switches drawing on: freehand lines over the current slide with mouse, touch or pen, with five colors, an eraser and *clear all*. Drawings are saved per slide in `localStorage` (under the storage key with `:drawings` appended), so they survive a reload. The storage key comes from `data-storage-key` on `#deck`; without it, the page's path is used (`edodeck:/talks/intro.html`). Pages on the same site share one storage, so give each presentation its own key — especially two decks on the same page, which would otherwise share it. `EdoDeck.init({ annotationStorageKey: 'my-talk' })` takes precedence over both.
+
+The drawing layer and its toolbar are [edodraw](https://github.com/bennof/edodraw), bundled into edodeck; it can also be used on its own (`EdoDeck.DrawLayer` is the same class). edodeck only adds the pen button in the menu and switches the drawing when the slide changes.
 
 ```html
 <div id="deck" data-storage-key="10a-linear-functions-03">
@@ -304,7 +306,7 @@ npm run typecheck
 npm test           # the QR encoder against a reference implementation
 ```
 
-Sources are in [`src/`](src/): `index.ts` is `init()`, `core/` holds the deck state, fragments, mounts, notes, auto-advance, print and stage scaling, `features/` the drawing layer, menu, generated chrome, video and sound bridge, and `styles/` all CSS. The audio library is [edoaudio](https://github.com/bennof/edoaudio), a git submodule in `vendor/edoaudio` that is bundled in (`src/audio.ts` re-exports it): clone with `--recursive` or run `git submodule update --init` before building. Type declarations are emitted to `dist/types/`.
+Sources are in [`src/`](src/): `index.ts` is `init()`, `core/` holds the deck state, fragments, mounts, notes, auto-advance, print and stage scaling, `features/` the menu, generated chrome, video and sound bridge, and `styles/` all CSS. Two of edodeck's own libraries are git submodules in `vendor/` and bundled in: [edoaudio](https://github.com/bennof/edoaudio) (sound, re-exported by `src/audio.ts`) and [edodraw](https://github.com/bennof/edodraw) (drawing layer and toolbar, `src/draw.ts`, its CSS imported by `styles/index.css`). Clone with `--recursive` or run `git submodule update --init` before building. Type declarations are emitted to `dist/types/`.
 
 `features/qr.ts` is a small QR Code encoder of its own (byte mode, error correction level M, versions 1–10, so URLs of up to 213 bytes) for the print view. `npm test` checks it against the `qrcode-generator` reference encoder (copied to `vendor/qrcode-generator/`, tests only, not shipped) for every text length from 1 to 213 bytes.
 
@@ -339,11 +341,11 @@ opens it and enables the existing drawing toolbar. Hosts can also call
 `deck.addSlide()` on the result of `EdoDeck.init()`; the API leaves the selected
 drawing mode unchanged.
 
-Inserted slides are saved together with the drawings in localStorage, each with
+Inserted slides are saved in localStorage (under the storage key with `:slides` appended), each with
 the slide it follows. They come back there after a reload, even when the prepared
 slides have changed, as long as that slide keeps its `id` (see
 [Drawing and notes](#drawing-and-notes)); if it is gone, the inserted slide goes
-to the end. Saves of older versions, by slide index, are still read. Navigation
+to the end. Saves of older versions (drawings and inserted slides in one entry, or drawings by slide index) are moved to the current keys on the first load. Navigation
 and printing include the new slides.
 
 Next to it, **Delete inserted slide** (**Eingefügte Folie löschen**) deletes the

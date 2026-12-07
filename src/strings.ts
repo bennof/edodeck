@@ -6,7 +6,7 @@
 // German for de and de-…, English for everything else, including no lang.
 
 export interface Strings {
-  // FAB menu and drawing toolbar (aria labels)
+  // FAB menu (aria labels; the drawing toolbar's come from edodraw)
   countdown: string;
   phaseTimer: string;
   endTime: string;
@@ -32,8 +32,6 @@ export interface Strings {
   hourEarlier: string;
   minutesLater: string;
   minutesEarlier: string;
-  eraser: string;
-  clearAll: string;
   openMenu: string;
   prev: string;
   next: string;
@@ -72,8 +70,6 @@ const EN: Strings = {
   minuteMore: 'One minute more', minuteLess: 'One minute less', secondsMore: '15 seconds more', secondsLess: '15 seconds less',
   hourLater: 'One hour later', hourEarlier: 'One hour earlier',
   minutesLater: '5 minutes later', minutesEarlier: '5 minutes earlier',
-  eraser: 'Eraser',
-  clearAll: 'Clear all',
   openMenu: 'Open menu',
   prev: 'Previous slide',
   next: 'Next slide / next item',
@@ -107,8 +103,6 @@ const DE: Strings = {
   minuteMore: 'Eine Minute mehr', minuteLess: 'Eine Minute weniger', secondsMore: '15 Sekunden mehr', secondsLess: '15 Sekunden weniger',
   hourLater: 'Eine Stunde später', hourEarlier: 'Eine Stunde früher',
   minutesLater: '5 Minuten später', minutesEarlier: '5 Minuten früher',
-  eraser: 'Radierer',
-  clearAll: 'Alles löschen',
   openMenu: 'Menü öffnen',
   prev: 'Vorherige Folie',
   next: 'Nächste Folie / nächstes Element',

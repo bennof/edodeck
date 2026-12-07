@@ -10,7 +10,7 @@
    examples/demo.html) and the override below switches them to
    position:absolute so they anchor to #viewport rather than escaping to the
    window — offsets stay identical either way, only `position` changes.
-   z-index:40 keeps them above the fab menu (30) and annotate layer (25/30)
+   z-index:40 keeps them above the fab menu (30) and drawing layer (25/30)
    in both modes, matching how they always painted on top before (as later
    siblings of #viewport, outside its stacking context, in fullscreen
    mode). ---- */

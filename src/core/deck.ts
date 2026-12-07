@@ -13,8 +13,7 @@ import { handleMounts } from './mounts';
 import { createCountdown } from './countdown';
 import { createAutoAdvance } from './autoAdvance';
 import { handleYoutubeAutoplay } from '../features/youtube';
-import type { AnnotationLayer } from '../features/annotate';
-import type { SlideKeys } from './slideKeys';
+import type { InsertedSlide, SlideKeys } from './slideKeys';
 import type { NotesPanel } from './notes';
 
 export interface DeckElements {
@@ -25,6 +24,13 @@ export interface DeckElements {
   progressBar: HTMLElement;
   timerRing: SVGSVGElement;
   timerFill: SVGCircleElement;
+}
+
+/** The drawing layer as the deck uses it (edodraw's DrawLayer): one drawing per slide key. */
+export interface DeckDrawing {
+  save(key: string): void;
+  show(key: string): void;
+  forget(key: string): void;
 }
 
 export interface DeckHooks {
@@ -55,7 +61,9 @@ export interface Deck {
 export function createDeck(
   els: DeckElements,
   notes: NotesPanel,
-  annotation: AnnotationLayer,
+  drawing: DeckDrawing,
+  /** called with the inserted slides whenever they change, for saving */
+  saveInserted: (inserted: InsertedSlide[]) => void,
   hooks: DeckHooks = {}
 ): Deck {
   const { deck, slides, keys, progressBar, timerRing, timerFill } = els;
@@ -119,7 +127,7 @@ export function createDeck(
   deck.addEventListener('scrollend', onScrollEnd);
 
   function setActive(index: number): void {
-    if (index !== current) annotation.saveCurrent(keys.key(slides[current]!));
+    if (index !== current) drawing.save(keys.key(slides[current]!));
     current = index;
     const slide = slides[index]!;
 
@@ -134,8 +142,7 @@ export function createDeck(
     if (pending && pending.slideIndex === index) revealFragmentsUpTo(slide, pending.fragmentIndex);
     if (countdown.activate(slide)) autoAdvance.stop();
     else autoAdvance.start(slide);
-    annotation.clear();
-    annotation.restore(keys.key(slide));
+    drawing.show(keys.key(slide));
     hooks.onSlideChange?.(index, slide);
   }
 
@@ -156,11 +163,11 @@ export function createDeck(
 
   function addSlide(): void {
     const index = current + 1;
-    annotation.saveCurrent(keys.key(slides[current]!));
+    drawing.save(keys.key(slides[current]!));
     const slide = keys.createInserted(deck.ownerDocument);
     slides[current]!.after(slide);
     slides.splice(index, 0, slide);
-    annotation.setInsertedSlides(keys.inserted(slides));
+    saveInserted(keys.inserted(slides));
     setupFragments(slide);
     io.observe(slide);
     setActive(index);
@@ -171,11 +178,11 @@ export function createDeck(
     const slide = slides[current]!;
     if (!slide.dataset.edodeckInserted || slides.length < 2) return false;
     const index = current;
-    annotation.forget(keys.key(slide));
+    drawing.forget(keys.key(slide));
     io.unobserve(slide);
     slide.remove();
     slides.splice(index, 1);
-    annotation.setInsertedSlides(keys.inserted(slides));
+    saveInserted(keys.inserted(slides));
     // back to the slide before; set first, so the deleted slide's drawing is not saved onto it
     current = Math.max(0, index - 1);
     setActive(current);

@@ -1,0 +1,22 @@
+/*
+ * Copyright (c) 2026 Benjamin Benno Falkner
+ * SPDX-License-Identifier: MIT
+ */
+
+/* ---- Drawing layer: edodraw (vendor/edodraw) puts its canvas and toolbar
+   into #stage. Its toolbar keeps a constant size like the FAB menu and uses
+   the chrome colours. ---- */
+#stage {
+  --edodraw-toolbar-scale: var(--stage-counter-scale, 1);
+  --edodraw-fg: var(--edodeck-chrome-fg);
+  --edodraw-accent: var(--edodeck-chrome-accent);
+}
+
+/* Per-slide image layer for the saved drawing state — invisible during
+   normal operation, only shown for print (see @media print in print.css). */
+.print-annotation-layer {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

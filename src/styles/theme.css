@@ -63,7 +63,7 @@
      the stage itself, derived rather than a separate hand-picked color. */
   --edodeck-backdrop: color-mix(in srgb, var(--edodeck-background) 88%, black);
 
-  /* Floating UI chrome (FAB menu, annotate toolbar, notes panel, progress,
+  /* Floating UI chrome (FAB menu, drawing toolbar, notes panel, progress,
      timer ring) is deliberately NOT part of this theme: it overlays
      arbitrary slide content, which can be bright even on an otherwise dark
      deck, so it always stays a fixed dark-glass overlay for legibility —
