@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
-import qrcode from 'qrcode-generator'; // dev dependency: the reference encoder
+import qrcode from '../vendor/qrcode-generator/qrcode.mjs'; // the reference encoder (vendor/, tests only)
 
 async function importSource(name) {
   const { outputFiles } = await build({

@@ -54,12 +54,12 @@ const cssBuild = {
   logLevel: 'info',
 };
 
-// KaTeX and JSXGraph are shipped next to edodeck (dist/katex/, dist/jsxgraph/),
+// KaTeX and JSXGraph are shipped next to edodeck (dist/vendor/katex/, dist/vendor/jsxgraph/),
 // unchanged and not bundled: the page includes them itself when it has
 // formulas or plots (see README, Math and Plots).
 function copyVendored() {
   for (const name of ['katex', 'jsxgraph']) {
-    cpSync(`examples/vendor/${name}`, `dist/${name}`, { recursive: true, filter: (src) => basename(src) !== 'README.md' });
+    cpSync(`vendor/${name}`, `dist/vendor/${name}`, { recursive: true, filter: (src) => basename(src) !== 'README.md' });
   }
 }
 

@@ -31,9 +31,9 @@ HTML file (ask if unknown; in this repository's `src/apps/flow/` it is
   <title>Lineare Funktionen – Klasse 8</title>
   <link rel="stylesheet" href="EDODECK/edodeck.css">
   <!-- only if the deck has formulas: -->
-  <link rel="stylesheet" href="EDODECK/katex/katex.min.css">
+  <link rel="stylesheet" href="EDODECK/vendor/katex/katex.min.css">
   <!-- only if the deck has plots: -->
-  <link rel="stylesheet" href="EDODECK/jsxgraph/jsxgraph.css">
+  <link rel="stylesheet" href="EDODECK/vendor/jsxgraph/jsxgraph.css">
   <style>
     /* small page-specific styles only, e.g. plot sizes */
     .plot { width: 760px; height: 440px; margin-top: 16px; }
@@ -54,8 +54,8 @@ HTML file (ask if unknown; in this repository's `src/apps/flow/` it is
     </div>
   </div>
 </div>
-<script src="EDODECK/katex/katex.min.js"></script>        <!-- if formulas -->
-<script src="EDODECK/jsxgraph/jsxgraphcore.js"></script>  <!-- if plots -->
+<script src="EDODECK/vendor/katex/katex.min.js"></script>        <!-- if formulas -->
+<script src="EDODECK/vendor/jsxgraph/jsxgraphcore.js"></script>  <!-- if plots -->
 <script src="EDODECK/edodeck.global.js"></script>
 <script>
   EdoDeck.init();

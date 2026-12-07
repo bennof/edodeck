@@ -26,7 +26,7 @@
 
   Jede Folie hat eine id, damit Zeichnungen bei ihr bleiben; data-storage-key
   auf #deck trennt den gespeicherten Stand dieser Demo von anderen
-  Präsentationen. KaTeX und JSXGraph sind die Kopien, die edodeck in dist/
+  Präsentationen. KaTeX und JSXGraph sind die Kopien, die edodeck in dist/vendor/
   mitliefert (katex/, jsxgraph/), von der Seite ausdrücklich eingebunden. Das
   Menü (unten rechts) enthält, was live gebraucht wird: Zeichnen, Folien
   einfügen und löschen, unter dem Zahnrad Notizen, Stundenende und
@@ -47,11 +47,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>edodeck — Demo</title>
-<!-- KaTeX und JSXGraph sind nicht im edodeck-Bundle: die Seite bindet sie ausdrücklich ein, hier die in dist/ mitgelieferten Kopien. edodeck nutzt das Global window.katex für [data-tex]; ohne bleiben Formeln leer. JSXGraph nutzt demo.js für den Plot. -->
-<link rel="stylesheet" href="../dist/katex/katex.min.css">
-<link rel="stylesheet" href="../dist/jsxgraph/jsxgraph.css">
-<script src="../dist/katex/katex.min.js"></script>
-<script src="../dist/jsxgraph/jsxgraphcore.js"></script>
+<!-- KaTeX und JSXGraph sind nicht im edodeck-Bundle: die Seite bindet sie ausdrücklich ein, hier die in dist/vendor/ mitgelieferten Kopien. edodeck nutzt das Global window.katex für [data-tex]; ohne bleiben Formeln leer. JSXGraph nutzt demo.js für den Plot. -->
+<link rel="stylesheet" href="../dist/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../dist/vendor/jsxgraph/jsxgraph.css">
+<script src="../dist/vendor/katex/katex.min.js"></script>
+<script src="../dist/vendor/jsxgraph/jsxgraphcore.js"></script>
 <link rel="stylesheet" href="../dist/edodeck.css">
 <link rel="stylesheet" href="./demo.css">
 </head>
@@ -94,9 +94,9 @@
       </section>
 
       <section id="plot" class="slide" data-transition="fade"
-                data-notes="Ein JSXGraph-Board (demo.js): die Regler a, d und e ziehen, Parabel und Scheitelpunkt S folgen. JSXGraph liegt edodeck in dist/jsxgraph/ bei und wird von der Seite eingebunden.">
+                data-notes="Ein JSXGraph-Board (demo.js): die Regler a, d und e ziehen, Parabel und Scheitelpunkt S folgen. JSXGraph liegt edodeck in dist/vendor/jsxgraph/ bei und wird von der Seite eingebunden.">
         <h1>Interaktiver Plot</h1>
-        <p>JSXGraph, mitgeliefert in <code>dist/jsxgraph/</code> — die Regler ziehen.</p>
+        <p>JSXGraph, mitgeliefert in <code>dist/vendor/jsxgraph/</code> — die Regler ziehen.</p>
         <div id="demo-plot" class="jxgbox plot"></div>
       </section>
       <section id="sequence" class="slide" data-notes="Punkte einzeln per Weiter aufdecken, erst danach zur nächsten Folie springen. data-sound auf jedem Punkt spielt beim Aufdecken einen (synthetisierten) Klick.">

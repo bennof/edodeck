@@ -24,7 +24,7 @@
 
   Every slide has an id, so drawings stay with it; data-storage-key on #deck
   keeps this demo's saved state apart from other presentations. KaTeX and
-  JSXGraph are the copies edodeck ships in dist/ (katex/, jsxgraph/), included
+  JSXGraph are the copies edodeck ships in dist/vendor/ (katex/, jsxgraph/), included
   explicitly by the page. The menu (bottom right) holds what is used live:
   drawing, adding and deleting slides, and under the gear notes, end of
   lesson and work time, light/dark, print, camera and reset.
@@ -43,11 +43,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>edodeck — Demo</title>
-<!-- KaTeX and JSXGraph are not part of edodeck's bundle: the page includes them explicitly, here the copies shipped in dist/. edodeck uses the window.katex global for [data-tex]; without it, formulas stay empty. JSXGraph is used by demo.js for the plot. -->
-<link rel="stylesheet" href="../dist/katex/katex.min.css">
-<link rel="stylesheet" href="../dist/jsxgraph/jsxgraph.css">
-<script src="../dist/katex/katex.min.js"></script>
-<script src="../dist/jsxgraph/jsxgraphcore.js"></script>
+<!-- KaTeX and JSXGraph are not part of edodeck's bundle: the page includes them explicitly, here the copies shipped in dist/vendor/. edodeck uses the window.katex global for [data-tex]; without it, formulas stay empty. JSXGraph is used by demo.js for the plot. -->
+<link rel="stylesheet" href="../dist/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../dist/vendor/jsxgraph/jsxgraph.css">
+<script src="../dist/vendor/katex/katex.min.js"></script>
+<script src="../dist/vendor/jsxgraph/jsxgraphcore.js"></script>
 <link rel="stylesheet" href="../dist/edodeck.css">
 <link rel="stylesheet" href="./demo.css">
 </head>
@@ -90,9 +90,9 @@
       </section>
 
       <section id="plot" class="slide" data-transition="fade"
-                data-notes="A JSXGraph board (demo.js): drag the sliders a, d and e, the parabola and its vertex S follow. JSXGraph comes with edodeck in dist/jsxgraph/ and is included by the page.">
+                data-notes="A JSXGraph board (demo.js): drag the sliders a, d and e, the parabola and its vertex S follow. JSXGraph comes with edodeck in dist/vendor/jsxgraph/ and is included by the page.">
         <h1>Interactive plot</h1>
-        <p>JSXGraph, shipped in <code>dist/jsxgraph/</code> — drag the sliders.</p>
+        <p>JSXGraph, shipped in <code>dist/vendor/jsxgraph/</code> — drag the sliders.</p>
         <div id="demo-plot" class="jxgbox plot"></div>
       </section>
       <section id="sequence" class="slide" data-notes="Reveal the points one at a time with Next; only after all are shown does Next go on to the following slide. data-sound on each point plays a (synthesized) click when it is revealed.">

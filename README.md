@@ -11,7 +11,7 @@ An embeddable presentation library. Write your slides as plain HTML sections, in
 - **Dynamic elements** through a small mount/unmount registry, math through the page's KaTeX, YouTube embeds.
 - **Themeable** with CSS custom properties, light/dark included. English and German texts.
 
-Demos: [`examples/demo.html`](examples/demo.html) (English) and [`examples/demo_de.html`](examples/demo_de.html) (Deutsch). They load the files in `dist/` — including the KaTeX and JSXGraph copies shipped there — so run `npm run build` first (or `npm run dev`, see [Development](#development)). Between them, the demos show every feature: reveals, transitions, formulas, a plot, videos, sound, a countdown, the menu's live tools and the timed lesson phases at the end. The KaTeX and JSXGraph copies come from [`examples/vendor/`](examples/vendor).
+Demos: [`examples/demo.html`](examples/demo.html) (English) and [`examples/demo_de.html`](examples/demo_de.html) (Deutsch). They load the files in `dist/` — including the KaTeX and JSXGraph copies shipped there — so run `npm run build` first (or `npm run dev`, see [Development](#development)). Between them, the demos show every feature: reveals, transitions, formulas, a plot, videos, sound, a countdown, the menu's live tools and the timed lesson phases at the end. The KaTeX and JSXGraph copies come from [`vendor/`](vendor), where all third-party code lives.
 
 ## Quick start
 
@@ -119,22 +119,22 @@ Mark a container with `data-reveal="sequence"`: its direct children are revealed
 <div data-tex="x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}"></div>
 ```
 
-KaTeX is **not** part of edodeck's bundle: the page includes it explicitly — `katex.min.css` and `katex.min.js` (which defines `window.katex`) loaded before `init()`. Without it, the elements stay empty. A copy comes along, unchanged, in `dist/katex/` (with its fonts and license), so a page can use it from there:
+KaTeX is **not** part of edodeck's bundle: the page includes it explicitly — `katex.min.css` and `katex.min.js` (which defines `window.katex`) loaded before `init()`. Without it, the elements stay empty. A copy comes along, unchanged, in `dist/vendor/katex/` (with its fonts and license), so a page can use it from there:
 
 ```html
-<link rel="stylesheet" href="dist/katex/katex.min.css">
-<script src="dist/katex/katex.min.js"></script>
+<link rel="stylesheet" href="dist/vendor/katex/katex.min.css">
+<script src="dist/vendor/katex/katex.min.js"></script>
 ```
 
-It is copied from `examples/vendor/katex` on every build; edodeck never loads it by itself. To use another engine, pass a renderer: `EdoDeck.init({ renderMath: (el, tex) => … })`.
+It is copied from `vendor/katex` on every build; edodeck never loads it by itself. To use another engine, pass a renderer: `EdoDeck.init({ renderMath: (el, tex) => … })`.
 
 ### Plots
 
-The same way, a copy of [JSXGraph](https://jsxgraph.org) (interactive function plots and geometry) comes along in `dist/jsxgraph/`, copied from `examples/vendor/jsxgraph` on every build. edodeck does not use it itself; a page with plots includes it and creates its boards:
+The same way, a copy of [JSXGraph](https://jsxgraph.org) (interactive function plots and geometry) comes along in `dist/vendor/jsxgraph/`, copied from `vendor/jsxgraph` on every build. edodeck does not use it itself; a page with plots includes it and creates its boards:
 
 ```html
-<link rel="stylesheet" href="dist/jsxgraph/jsxgraph.css">
-<script src="dist/jsxgraph/jsxgraphcore.js"></script>
+<link rel="stylesheet" href="dist/vendor/jsxgraph/jsxgraph.css">
+<script src="dist/vendor/jsxgraph/jsxgraphcore.js"></script>
 <div id="plot" class="jxgbox" style="width:760px;height:440px"></div>
 <script>JXG.JSXGraph.initBoard('plot', { boundingbox: [-1, 10, 10, -1], axis: true });</script>
 ```
@@ -306,11 +306,11 @@ npm test           # the QR encoder against a reference implementation
 
 Sources are in [`src/`](src/): `index.ts` is `init()`, `core/` holds the deck state, fragments, mounts, notes, auto-advance, print and stage scaling, `features/` the drawing layer, menu, generated chrome, video and sound bridge, `audio/` a standalone audio mini-library, and `styles/` all CSS.
 
-`features/qr.ts` is a small QR Code encoder of its own (byte mode, error correction level M, versions 1–10, so URLs of up to 213 bytes) for the print view. `npm test` checks it against the `qrcode-generator` package (a dev dependency, not shipped) for every text length from 1 to 213 bytes.
+`features/qr.ts` is a small QR Code encoder of its own (byte mode, error correction level M, versions 1–10, so URLs of up to 213 bytes) for the print view. `npm test` checks it against the `qrcode-generator` reference encoder (copied to `vendor/qrcode-generator/`, tests only, not shipped) for every text length from 1 to 213 bytes.
 
 ## License
 
-Copyright © 2026 Benjamin Benno Falkner. Released under the [MIT License](LICENSE); third-party software that comes with edodeck or builds it is listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md); every source file carries an `SPDX-License-Identifier: MIT` header, and the built files in `dist/` a copyright banner. edodeck bundles no third-party code (the QR codes for the print view come from a small encoder of its own, see below). The KaTeX copy in `examples/vendor/katex` (shipped as `dist/katex/`) is MIT-licensed by its authors; its license is included in both. The JSXGraph copy in `examples/vendor/jsxgraph` (shipped as `dist/jsxgraph/`) is dual-licensed by its authors (MIT or LGPL-3.0-or-later) and used under MIT; both license files are included.
+Copyright © 2026 Benjamin Benno Falkner. Released under the [MIT License](LICENSE); third-party software that comes with edodeck or builds it is listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md); every source file carries an `SPDX-License-Identifier: MIT` header, and the built files in `dist/` a copyright banner. edodeck bundles no third-party code (the QR codes for the print view come from a small encoder of its own, see below). The KaTeX copy in `vendor/katex` (shipped as `dist/vendor/katex/`) is MIT-licensed by its authors; its license is included in both. The JSXGraph copy in `vendor/jsxgraph` (shipped as `dist/vendor/jsxgraph/`) is dual-licensed by its authors (MIT or LGPL-3.0-or-later) and used under MIT; both license files are included.
 
 **Audio:** the two music tracks in `examples/audio/` (`beach-groovin.mp3`, `sunset-serenade.mp3`) were generated with [Suno](https://suno.com). There is **no commercial license** for them, and all rights to them lie with Suno. They are **not** covered by this project's MIT license; they are included only so the demo can play sound. They are not part of the built library or the release zip (`dist/`) — don't reuse them elsewhere.
 

@@ -3,7 +3,7 @@
 JSXGraph v1.14.3 (https://jsxgraph.org), copied from the official npm release
 so pages work without a network connection. edodeck itself does not include
 JSXGraph — the page includes it when it has plots. The build copies this
-folder (without this README) to `dist/jsxgraph/`.
+folder (without this README) to `dist/vendor/jsxgraph/`.
 
 Files here:
 

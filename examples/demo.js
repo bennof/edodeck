@@ -131,7 +131,7 @@ function audioBufferToWavBlob(buffer) {
   deck.dataset.timer = 'armed';
 })();
 
-// A JSXGraph plot (the copy shipped in dist/jsxgraph/, included by the page):
+// A JSXGraph plot (the copy shipped in dist/vendor/jsxgraph/, included by the page):
 // the vertex form f(x) = a·(x − d)² + e with sliders. Numbers follow the
 // page's language (decimal comma in German).
 function createPlot() {

@@ -5,11 +5,11 @@ the third-party software that comes with it or is used to build it.
 
 | Software | Version | License | How it is used |
 |---|---|---|---|
-| [KaTeX](https://katex.org) | 0.18.4 | MIT | shipped unchanged in `dist/katex/` (copy in `examples/vendor/katex/`); the page includes it explicitly |
-| [JSXGraph](https://jsxgraph.org) | 1.14.3 | MIT or LGPL-3.0-or-later, used under MIT | shipped unchanged in `dist/jsxgraph/` (copy in `examples/vendor/jsxgraph/`); the page includes it explicitly |
+| [KaTeX](https://katex.org) | 0.18.4 | MIT | shipped unchanged in `dist/vendor/katex/` (copy in `vendor/katex/`); the page includes it explicitly |
+| [JSXGraph](https://jsxgraph.org) | 1.14.3 | MIT or LGPL-3.0-or-later, used under MIT | shipped unchanged in `dist/vendor/jsxgraph/` (copy in `vendor/jsxgraph/`); the page includes it explicitly |
 | [esbuild](https://esbuild.github.io) | 0.28.2 | MIT | build tool only, not shipped |
 | [TypeScript](https://www.typescriptlang.org) | 7.0.2 | Apache-2.0 | build tool only, not shipped |
-| [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | 2.0.4 | MIT | tests only (reference for edodeck's own QR encoder), not shipped |
+| [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | 2.0.4 | MIT | tests only (reference for edodeck's own QR encoder, in `vendor/qrcode-generator/`), not shipped |
 
 `edodeck.global.js`, `edodeck.esm.js` and `edodeck.css` contain no third-party
 code; the QR codes of the print view come from edodeck's own encoder
@@ -54,8 +54,8 @@ SOFTWARE.
 
 JSXGraph is dual-licensed under the MIT License and the GNU Lesser General
 Public License v3.0 or later; edodeck ships it under the MIT License. Both
-license texts are included as shipped in `dist/jsxgraph/LICENSE.MIT` and
-`dist/jsxgraph/LICENSE.LGPL`.
+license texts are included as shipped in `dist/vendor/jsxgraph/LICENSE.MIT` and
+`dist/vendor/jsxgraph/LICENSE.LGPL`.
 
 ```
 Copyright (C) 2008-2012
